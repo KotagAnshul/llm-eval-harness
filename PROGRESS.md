@@ -163,3 +163,24 @@ exact test did not, so verdicts follow the exact test. The README results
 table, a new "is each change real?" table, metric definitions and lessons
 learned are updated, and the confidence-interval acceptance criterion is
 checked off.
+
+## 2026-12-04 — Run 2 (cont.): real-model backends
+
+Added backends for Anthropic (Claude), OpenAI and any OpenAI-compatible local
+server such as Ollama, so the same harness can score a real model by
+changing one flag (`--backend anthropic`). Three product-minded decisions.
+First, API keys come only from environment variables; a missing key stops
+the run immediately with a clear message instead of failing halfway and
+leaving half-written results, and a new test scans every committed file for
+anything shaped like an API key. Second, the backends call the providers'
+HTTP APIs with the standard library rather than their SDKs, behind a
+swappable "transport" function, so tests can simulate rate limits, outages
+and bad keys with no network: rate limits and server errors are retried
+with growing waits, while a wrong key fails at once because retrying can't
+fix it. Third, every scorecard now reports tokens and estimated cost
+(and cost per 1,000 questions), because "is it accurate?" is only half of a
+ship decision; "what will it cost at our volume?" is the other half. Prices
+change, so an unknown model reports "unknown" rather than a guessed number.
+No API key was available in this automated session, so published results
+are still from the mock backend and say so; one live-API test runs
+automatically whenever a key is present.

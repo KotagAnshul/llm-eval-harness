@@ -55,5 +55,9 @@
     "generation_miss": 9,
     "retrieval_miss": 2,
     "should_have_refused": 7
-  }
+  },
+  "input_tokens": 27624,
+  "output_tokens": 3911,
+  "cost_usd": 0.0,
+  "cost_per_1k_questions_usd": 0.0
 }

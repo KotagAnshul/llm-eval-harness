@@ -99,3 +99,10 @@ def test_scorecard_shows_intervals_and_tolerates_old_runs(setup):
     assert "95% interval" in render_summary_md(result)
     del result.summary["ci"]                      # a run saved before intervals existed
     assert "| Accuracy (answerable cases) |" in render_summary_md(result)
+
+
+def test_scorecard_shows_tokens_and_cost(setup):
+    from evalharness.runner import render_summary_md
+    docs, cases, scorer = setup
+    md = render_summary_md(run_eval(build_agent("rag", "v2", "mock", 4, docs), cases[:5], scorer))
+    assert "| Tokens in / out |" in md and "| Estimated cost | $0.0000" in md

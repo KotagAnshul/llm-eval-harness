@@ -73,7 +73,7 @@ v2 = "answer only from the sources; say you don't know otherwise").
       runs, plus per-category deltas.
 - [x] Results for the {no-RAG, RAG} x {prompt v1, v2} grid appear in this
       README, labelled with the backend that produced them.
-- [ ] No secrets in the repository; real-model keys come only from env vars.
+- [x] No secrets in the repository; real-model keys come only from env vars.
 - [ ] CI runs the tests and a mock evaluation on every push.
 
 ## 5. Metric definitions
@@ -99,7 +99,10 @@ biases (favoring longer answers, the first option shown, or their own outputs).
 > is a deterministic, *simulated* model (it answers by keyword-matching the
 > retrieved passages and fabricates when ungrounded), so these results show
 > that the harness works and what it can detect. They are **not** a
-> measurement of a real LLM. Real-model results are planned for milestone 11.
+> measurement of a real LLM. Real-model backends (Anthropic, OpenAI, local)
+> are built and tested, but no API key was available when these results were
+> produced. Run `python -m evalharness grid --backend anthropic` with a key
+> set to get real numbers.
 
 74 golden cases (52 single-document, 9 multi-document, 13 unanswerable);
 RAG retrieves the top 4 passages. Reproduce with `python -m evalharness grid`.
@@ -166,6 +169,24 @@ python -m evalharness run --agent rag --prompt v2 --k 4
 python -m evalharness compare results/rag-v1-mock results/rag-v2-mock
 python -m evalharness grid
 ```
+
+**Real models.** Keys are read from environment variables only, never from
+files in the repo, and are never written into results:
+
+```bash
+export ANTHROPIC_API_KEY=...      # or OPENAI_API_KEY=...
+python -m evalharness grid --backend anthropic                 # default model claude-haiku-4-5
+python -m evalharness run --backend openai --model gpt-4o-mini
+
+# A local model through any OpenAI-compatible server (e.g. Ollama), no key needed
+LOCAL_LLM_BASE_URL=http://localhost:11434/v1 python -m evalharness run --backend local --model llama3.2
+```
+
+Calls retry rate limits and server errors with exponential backoff. Each
+scorecard reports token totals and an estimated cost; prices live in
+`src/evalharness/remote.py` (check them against the provider's current
+pricing, or set `EVAL_PRICE_PER_MTOK="<input>,<output>"` in USD per million
+tokens). A model with no price on file reports "unknown" instead of a guess.
 
 Each run writes `results/<agent>-<prompt>-<backend>/` with `summary.md` (a
 readable scorecard plus every failed case and why it failed), `summary.json`,

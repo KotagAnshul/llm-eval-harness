@@ -16,6 +16,8 @@ Agent **rag**, prompt **v1**, backend **mock** (`mock-keyword-v1`), top-k **4**,
 | Retrieval hit@4 (any gold doc found) | 100.0% | |
 | Retrieval recall@4 (share of gold docs found) | 98.6% | |
 | Retrieval MRR | 0.944 | |
+| Tokens in / out | 22,592 / 4,026 | |
+| Estimated cost | $0.0000 (≈ $0.00 per 1,000 questions) | |
 
 _95% intervals: Wilson score interval for rates, bootstrap (2,000 resamples) for median latency. Overlapping intervals between two runs do not mean "no difference"; use `compare`, which runs a paired test._
 

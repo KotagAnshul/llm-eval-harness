@@ -13,6 +13,8 @@ Agent **no_rag**, prompt **v2**, backend **mock** (`mock-keyword-v1`), 74 cases.
 | False refusals (answerable) | 100.0% | 94.1% - 100.0% |
 | Mean fact coverage | 13.1% | |
 | Latency p50 / p95 | 0.86s / 0.86s | p50 0.86s - 0.86s |
+| Tokens in / out | 8,761 / 2,072 | |
+| Estimated cost | $0.0000 (≈ $0.00 per 1,000 questions) | |
 
 _95% intervals: Wilson score interval for rates, bootstrap (2,000 resamples) for median latency. Overlapping intervals between two runs do not mean "no difference"; use `compare`, which runs a paired test._
 

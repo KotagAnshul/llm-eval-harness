@@ -137,7 +137,12 @@ def render_summary_md(result: RunResult, max_failures: int = 20) -> str:
             f"| Retrieval recall@{c.k} (share of gold docs found) | {_pct(s['retrieval_recall'])} | |",
             f"| Retrieval MRR | {s['retrieval_mrr']:.3f} | |",
         ]
-    lines +=["", "_95% intervals: Wilson score interval for rates, bootstrap (2,000 resamples) "
+    if "input_tokens" in s:
+        cost = (f"${s['cost_usd']:.4f} (≈ ${s['cost_per_1k_questions_usd']:.2f} per 1,000 questions)"
+                if s.get("cost_usd") is not None else "unknown (no price on file for this model)")
+        lines.append(f"| Tokens in / out | {s['input_tokens']:,} / {s['output_tokens']:,} | |")
+        lines.append(f"| Estimated cost | {cost} | |")
+    lines += ["", "_95% intervals: Wilson score interval for rates, bootstrap (2,000 resamples) "
               "for median latency. Overlapping intervals between two runs do not mean "
               "\"no difference\"; use `compare`, which runs a paired test._"]
     if s.get("failure_stages"):

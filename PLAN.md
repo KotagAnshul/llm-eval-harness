@@ -71,7 +71,7 @@ These choices come from current evaluation practice:
   separate "retrieval miss" from "generation miss" in failure analysis.
 - [x] **10. Statistical rigor.** Bootstrap confidence intervals on every
   headline metric and a paired test for run-vs-run comparisons.
-- [ ] **11. Real-model backends.** Anthropic and OpenAI backends (keys from env
+- [x] **11. Real-model backends.** Anthropic and OpenAI backends (keys from env
   vars only, skipped cleanly when absent), token and cost tracking, retries.
 - [ ] **12. LLM-as-judge (optional scorer).** Judge prompt with a rubric,
   mitigations for known biases, and an agreement check against the

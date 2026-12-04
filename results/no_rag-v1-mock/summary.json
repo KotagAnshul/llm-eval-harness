@@ -54,5 +54,9 @@
   "failure_stages": {
     "no_retrieval": 59,
     "should_have_refused": 13
-  }
+  },
+  "input_tokens": 3729,
+  "output_tokens": 1158,
+  "cost_usd": 0.0,
+  "cost_per_1k_questions_usd": 0.0
 }
