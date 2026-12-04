@@ -59,6 +59,11 @@ GRID_COMPARISONS = [
 ]
 
 
+def _with_ci(summary: dict, key: str) -> str:
+    lo, hi = summary["ci"][key]
+    return f"{summary[key]:.1%} [{lo:.0%}-{hi:.0%}]"
+
+
 def run_grid(backend: str, k: int, out: Path | str) -> str:
     docs = load_kb()
     cases = load_golden(kb_ids=set(docs))
@@ -79,11 +84,14 @@ def run_grid(backend: str, k: int, out: Path | str) -> str:
     for key, r in results.items():
         s = r.summary
         lines.append(
-            f"| {r.config.name} | {s['accuracy']:.1%} | {s['hallucination_rate']:.1%} | "
-            f"{s['refusal_correctness']:.1%} | {s['false_refusal_rate']:.1%} | "
+            f"| {r.config.name} | {_with_ci(s, 'accuracy')} | {_with_ci(s, 'hallucination_rate')} | "
+            f"{_with_ci(s, 'refusal_correctness')} | {_with_ci(s, 'false_refusal_rate')} | "
             + (f"{s['retrieval_recall']:.1%}" if s["retrieval_recall"] is not None else "n/a")
             + f" | {s['latency_p50_s']:.2f}s | {s['latency_p95_s']:.2f}s |")
-    lines += ["", "Failure stages (incorrect cases by cause):", ""]
+    lines += ["", "Rates show the value with its 95% Wilson interval in brackets. "
+              "Whether a *difference* between two configurations is real is answered by the "
+              "paired tests in the comparison sections below.",
+              "", "Failure stages (incorrect cases by cause):", ""]
     for r in results.values():
         stages = r.summary["failure_stages"]
         lines.append(f"- {r.config.name}: " + (", ".join(

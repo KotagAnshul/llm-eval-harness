@@ -4,15 +4,17 @@
 
 Agent **no_rag**, prompt **v2**, backend **mock** (`mock-keyword-v1`), 74 cases.
 
-| Metric | Value |
-|---|---|
-| Accuracy (answerable cases) | 0.0% |
-| Hallucination rate | 0.0% |
-| Refusal correctness | 17.6% |
-| Correct refusals (unanswerable) | 100.0% |
-| False refusals (answerable) | 100.0% |
-| Mean fact coverage | 13.1% |
-| Latency p50 / p95 | 0.86s / 0.86s |
+| Metric | Value | 95% interval |
+|---|---|---|
+| Accuracy (answerable cases) | 0.0% | 0.0% - 5.9% |
+| Hallucination rate | 0.0% | 0.0% - 4.9% |
+| Refusal correctness | 17.6% | 10.6% - 27.8% |
+| Correct refusals (unanswerable) | 100.0% | |
+| False refusals (answerable) | 100.0% | 94.1% - 100.0% |
+| Mean fact coverage | 13.1% | |
+| Latency p50 / p95 | 0.86s / 0.86s | p50 0.86s - 0.86s |
+
+_95% intervals: Wilson score interval for rates, bootstrap (2,000 resamples) for median latency. Overlapping intervals between two runs do not mean "no difference"; use `compare`, which runs a paired test._
 
 Where failures come from: no retrieval **61**.
 

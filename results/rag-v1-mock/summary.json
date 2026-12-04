@@ -9,6 +9,28 @@
   "mean_fact_coverage": 0.8689,
   "latency_p50_s": 1.5178,
   "latency_p95_s": 2.0645,
+  "ci": {
+    "accuracy": [
+      0.7239,
+      0.9084
+    ],
+    "hallucination_rate": [
+      0.1056,
+      0.2777
+    ],
+    "refusal_correctness": [
+      0.7223,
+      0.8944
+    ],
+    "false_refusal_rate": [
+      0.0,
+      0.0592
+    ],
+    "latency_p50_s": [
+      1.3934,
+      1.6008
+    ]
+  },
   "by_category": {
     "multi_doc": {
       "n": 9,

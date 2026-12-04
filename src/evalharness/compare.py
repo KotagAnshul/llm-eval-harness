@@ -103,6 +103,10 @@ def _fmt_delta(key: str, d: float) -> str:
     return f"{d:+.2f}s" if key.startswith("latency") else f"{100 * d:+.1f} pts"
 
 
+def _fmt_p(p: float) -> str:
+    return "<0.001" if p < 0.001 else f"{p:.3f}"
+
+
 def _verdict(r: PairedResult, higher_better: bool) -> str:
     if r.a_only == r.b_only == 0:
         return "no change"
@@ -131,7 +135,10 @@ def render_comparison_md(c: Comparison, max_cases: int = 10) -> str:
                 continue
             lines.append(f"| {label} | {_fmt_delta('', r.diff)} | {100 * r.ci[0]:+.1f} to "
                          f"{100 * r.ci[1]:+.1f} pts | {r.a_only} / {r.b_only} | "
-                         f"{r.p_value:.3f} | {_verdict(r, higher_better)} |")
+                         f"{_fmt_p(r.p_value)} | {_verdict(r, higher_better)} |")
+        lines += ["", "_The verdict follows the exact test. When only a handful of cases differ, "
+                  "the bootstrap interval can be over-confident and exclude zero while the "
+                  "exact test does not; treat such a result as a signal to collect more cases._"]
     for title, items in (("Regressions (right → wrong)", c.regressions),
                          ("Fixes (wrong → right)", c.fixes),
                          ("New hallucinations", c.new_hallucinations)):

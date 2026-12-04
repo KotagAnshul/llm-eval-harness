@@ -4,18 +4,20 @@
 
 Agent **rag**, prompt **v2**, backend **mock** (`mock-keyword-v1`), top-k **4**, 74 cases.
 
-| Metric | Value |
-|---|---|
-| Accuracy (answerable cases) | 82.0% |
-| Hallucination rate | 9.5% |
-| Refusal correctness | 83.8% |
-| Correct refusals (unanswerable) | 46.2% |
-| False refusals (answerable) | 8.2% |
-| Mean fact coverage | 83.6% |
-| Latency p50 / p95 | 1.54s / 2.09s |
-| Retrieval hit@4 (any gold doc found) | 100.0% |
-| Retrieval recall@4 (share of gold docs found) | 98.6% |
-| Retrieval MRR | 0.944 |
+| Metric | Value | 95% interval |
+|---|---|---|
+| Accuracy (answerable cases) | 82.0% | 70.5% - 89.6% |
+| Hallucination rate | 9.5% | 4.7% - 18.3% |
+| Refusal correctness | 83.8% | 73.8% - 90.5% |
+| Correct refusals (unanswerable) | 46.2% | |
+| False refusals (answerable) | 8.2% | 3.5% - 17.8% |
+| Mean fact coverage | 83.6% | |
+| Latency p50 / p95 | 1.54s / 2.09s | p50 1.40s - 1.63s |
+| Retrieval hit@4 (any gold doc found) | 100.0% | |
+| Retrieval recall@4 (share of gold docs found) | 98.6% | |
+| Retrieval MRR | 0.944 | |
+
+_95% intervals: Wilson score interval for rates, bootstrap (2,000 resamples) for median latency. Overlapping intervals between two runs do not mean "no difference"; use `compare`, which runs a paired test._
 
 Where failures come from: generation miss **9**, retrieval miss **2**, should have refused **7**.
 

@@ -6,10 +6,12 @@
 
 | Config | Accuracy | Hallucination | Refusal correctness | False refusals | Retrieval recall | p50 | p95 |
 |---|---|---|---|---|---|---|---|
-| no_rag-v1-mock | 3.3% | 74.3% | 82.4% | 0.0% | n/a | 0.61s | 0.61s |
-| no_rag-v2-mock | 0.0% | 0.0% | 17.6% | 100.0% | n/a | 0.86s | 0.86s |
-| rag-v1-mock | 83.6% | 17.6% | 82.4% | 0.0% | 98.6% | 1.52s | 2.06s |
-| rag-v2-mock | 82.0% | 9.5% | 83.8% | 8.2% | 98.6% | 1.54s | 2.09s |
+| no_rag-v1-mock | 3.3% [1%-11%] | 74.3% [63%-83%] | 82.4% [72%-89%] | 0.0% [0%-6%] | n/a | 0.61s | 0.61s |
+| no_rag-v2-mock | 0.0% [0%-6%] | 0.0% [0%-5%] | 17.6% [11%-28%] | 100.0% [94%-100%] | n/a | 0.86s | 0.86s |
+| rag-v1-mock | 83.6% [72%-91%] | 17.6% [11%-28%] | 82.4% [72%-89%] | 0.0% [0%-6%] | 98.6% | 1.52s | 2.06s |
+| rag-v2-mock | 82.0% [71%-90%] | 9.5% [5%-18%] | 83.8% [74%-90%] | 8.2% [4%-18%] | 98.6% | 1.54s | 2.09s |
+
+Rates show the value with its 95% Wilson interval in brackets. Whether a *difference* between two configurations is real is answered by the paired tests in the comparison sections below.
 
 Failure stages (incorrect cases by cause):
 
@@ -36,6 +38,17 @@ Failure stages (incorrect cases by cause):
 | multi_doc | 0.0% | 22.2% | +22.2 pts |
 | single_doc | 3.9% | 94.2% | +90.4 pts |
 | unanswerable | 0.0% | 0.0% | +0.0 pts |
+
+**Is the difference real?** Paired test on the same cases (95% interval on the change; exact McNemar p-value).
+
+| Metric | Change | 95% interval | Only A / only B | p-value | Verdict |
+|---|---|---|---|---|---|
+| Accuracy (answerable) | +80.3 pts | +70.5 to +90.2 pts | 0 / 49 | <0.001 | real improvement |
+| Hallucination rate | -56.8 pts | -67.6 to -45.9 pts | 42 / 0 | <0.001 | real improvement |
+| Refusal correctness | +0.0 pts | +0.0 to +0.0 pts | 0 / 0 | 1.000 | no change |
+| False refusals | +0.0 pts | +0.0 to +0.0 pts | 0 / 0 | 1.000 | no change |
+
+_The verdict follows the exact test. When only a handful of cases differ, the bootstrap interval can be over-confident and exclude zero while the exact test does not; treat such a result as a signal to collect more cases._
 
 **Regressions (right → wrong): 0**
 
@@ -73,6 +86,17 @@ Failure stages (incorrect cases by cause):
 | single_doc | 94.2% | 92.3% | -1.9 pts |
 | unanswerable | 0.0% | 46.2% | +46.2 pts |
 
+**Is the difference real?** Paired test on the same cases (95% interval on the change; exact McNemar p-value).
+
+| Metric | Change | 95% interval | Only A / only B | p-value | Verdict |
+|---|---|---|---|---|---|
+| Accuracy (answerable) | -1.6 pts | -4.9 to +0.0 pts | 1 / 0 | 1.000 | could be noise |
+| Hallucination rate | -8.1 pts | -14.9 to -2.7 pts | 6 / 0 | 0.031 | real improvement |
+| Refusal correctness | +1.4 pts | -6.8 to +9.5 pts | 5 / 6 | 1.000 | could be noise |
+| False refusals | +8.2 pts | +1.6 to +14.8 pts | 0 / 5 | 0.062 | could be noise |
+
+_The verdict follows the exact test. When only a handful of cases differ, the bootstrap interval can be over-confident and exclude zero while the exact test does not; treat such a result as a signal to collect more cases._
+
 **Regressions (right → wrong): 1**
 - `s010` (single_doc) In what format are invoices sent?
 
@@ -104,6 +128,17 @@ Failure stages (incorrect cases by cause):
 | multi_doc | 0.0% | 22.2% | +22.2 pts |
 | single_doc | 3.9% | 92.3% | +88.5 pts |
 | unanswerable | 0.0% | 46.2% | +46.2 pts |
+
+**Is the difference real?** Paired test on the same cases (95% interval on the change; exact McNemar p-value).
+
+| Metric | Change | 95% interval | Only A / only B | p-value | Verdict |
+|---|---|---|---|---|---|
+| Accuracy (answerable) | +78.7 pts | +67.2 to +88.5 pts | 0 / 48 | <0.001 | real improvement |
+| Hallucination rate | -64.9 pts | -74.3 to -54.1 pts | 48 / 0 | <0.001 | real improvement |
+| Refusal correctness | +1.4 pts | -6.8 to +9.5 pts | 5 / 6 | 1.000 | could be noise |
+| False refusals | +8.2 pts | +1.6 to +14.8 pts | 0 / 5 | 0.062 | could be noise |
+
+_The verdict follows the exact test. When only a handful of cases differ, the bootstrap interval can be over-confident and exclude zero while the exact test does not; treat such a result as a signal to collect more cases._
 
 **Regressions (right → wrong): 0**
 
