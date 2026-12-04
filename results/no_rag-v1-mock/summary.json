@@ -25,5 +25,12 @@
       "correct": 0.0,
       "hallucination_rate": 1.0
     }
+  },
+  "retrieval_hit_rate": null,
+  "retrieval_recall": null,
+  "retrieval_mrr": null,
+  "failure_stages": {
+    "no_retrieval": 59,
+    "should_have_refused": 13
   }
 }

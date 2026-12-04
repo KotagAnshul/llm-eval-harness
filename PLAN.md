@@ -67,7 +67,7 @@ These choices come from current evaluation practice:
 - [x] **8. Experiment comparison.** Compare two runs: headline deltas,
   per-category deltas, and a list of per-case regressions / fixes. Run the
   four-way grid: {no-RAG, RAG} x {prompt v1, prompt v2}.
-- [ ] **9. Retrieval metrics.** recall@k and MRR against gold source docs;
+- [x] **9. Retrieval metrics.** recall@k and MRR against gold source docs;
   separate "retrieval miss" from "generation miss" in failure analysis.
 - [ ] **10. Statistical rigor.** Bootstrap confidence intervals on every
   headline metric and a paired test for run-vs-run comparisons.

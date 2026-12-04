@@ -73,14 +73,21 @@ def run_grid(backend: str, k: int, out: Path | str) -> str:
     if backend == "mock":
         lines += [f"> {MOCK_NOTICE}", ""]
     lines += [f"{len(cases)} golden cases, backend `{backend}`, top-k {k} for RAG.", "",
-              "| Config | Accuracy | Hallucination | Refusal correctness | False refusals | p50 | p95 |",
-              "|---|---|---|---|---|---|---|"]
+              "| Config | Accuracy | Hallucination | Refusal correctness | False refusals "
+              "| Retrieval recall | p50 | p95 |",
+              "|---|---|---|---|---|---|---|---|"]
     for key, r in results.items():
         s = r.summary
         lines.append(
             f"| {r.config.name} | {s['accuracy']:.1%} | {s['hallucination_rate']:.1%} | "
             f"{s['refusal_correctness']:.1%} | {s['false_refusal_rate']:.1%} | "
-            f"{s['latency_p50_s']:.2f}s | {s['latency_p95_s']:.2f}s |")
+            + (f"{s['retrieval_recall']:.1%}" if s["retrieval_recall"] is not None else "n/a")
+            + f" | {s['latency_p50_s']:.2f}s | {s['latency_p95_s']:.2f}s |")
+    lines += ["", "Failure stages (incorrect cases by cause):", ""]
+    for r in results.values():
+        stages = r.summary["failure_stages"]
+        lines.append(f"- {r.config.name}: " + (", ".join(
+            f"{k.replace('_', ' ')} {v}" for k, v in stages.items()) or "none"))
     for a, b, title in GRID_COMPARISONS:
         lines += ["", f"# {title}", "",
                   render_comparison_md(compare_runs(results[a], results[b])).rstrip()]

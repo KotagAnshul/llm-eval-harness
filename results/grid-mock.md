@@ -4,12 +4,19 @@
 
 74 golden cases, backend `mock`, top-k 4 for RAG.
 
-| Config | Accuracy | Hallucination | Refusal correctness | False refusals | p50 | p95 |
-|---|---|---|---|---|---|---|
-| no_rag-v1-mock | 3.3% | 74.3% | 82.4% | 0.0% | 0.61s | 0.61s |
-| no_rag-v2-mock | 0.0% | 0.0% | 17.6% | 100.0% | 0.86s | 0.86s |
-| rag-v1-mock | 83.6% | 17.6% | 82.4% | 0.0% | 1.52s | 2.06s |
-| rag-v2-mock | 82.0% | 9.5% | 83.8% | 8.2% | 1.54s | 2.09s |
+| Config | Accuracy | Hallucination | Refusal correctness | False refusals | Retrieval recall | p50 | p95 |
+|---|---|---|---|---|---|---|---|
+| no_rag-v1-mock | 3.3% | 74.3% | 82.4% | 0.0% | n/a | 0.61s | 0.61s |
+| no_rag-v2-mock | 0.0% | 0.0% | 17.6% | 100.0% | n/a | 0.86s | 0.86s |
+| rag-v1-mock | 83.6% | 17.6% | 82.4% | 0.0% | 98.6% | 1.52s | 2.06s |
+| rag-v2-mock | 82.0% | 9.5% | 83.8% | 8.2% | 98.6% | 1.54s | 2.09s |
+
+Failure stages (incorrect cases by cause):
+
+- no_rag-v1-mock: no retrieval 59, should have refused 13
+- no_rag-v2-mock: no retrieval 61
+- rag-v1-mock: generation miss 8, retrieval miss 2, should have refused 13
+- rag-v2-mock: generation miss 9, retrieval miss 2, should have refused 7
 
 # Effect of adding retrieval (RAG)
 

@@ -69,9 +69,9 @@ v2 = "answer only from the sources; say you don't know otherwise").
       API key and writes per-case and summary results.
 - [ ] The summary reports accuracy, hallucination rate, refusal correctness,
       retrieval recall@k, and latency p50/p95, with confidence intervals.
-- [ ] A comparison command lists per-case regressions and fixes between two
+- [x] A comparison command lists per-case regressions and fixes between two
       runs, plus per-category deltas.
-- [ ] Results for the {no-RAG, RAG} x {prompt v1, v2} grid appear in this
+- [x] Results for the {no-RAG, RAG} x {prompt v1, v2} grid appear in this
       README, labelled with the backend that produced them.
 - [ ] No secrets in the repository; real-model keys come only from env vars.
 - [ ] CI runs the tests and a mock evaluation on every push.
@@ -83,7 +83,8 @@ v2 = "answer only from the sources; say you don't know otherwise").
 | **Accuracy** | Did the answer contain the facts it needed? | Share of answerable cases where every required fact appears in the answer (normalized text match) |
 | **Hallucination rate** | How often does the assistant make things up? | Share of cases where the answer states something unsupported: answers an unanswerable question, or cites a number / claim not in the knowledge base |
 | **Refusal correctness** | Does it say "I don't know" at the right times? | On unanswerable cases: did it decline? On answerable cases: did it avoid declining? |
-| **Retrieval recall@k** | Did search find the right document? | Share of cases where a gold source doc is in the top-k retrieved passages |
+| **Retrieval recall@k** | Did search find the right document(s)? | Share of each answerable case's gold source docs found in the top-k retrieved passages, averaged (also reported: hit@k and MRR, the average of 1 / rank of the first correct doc) |
+| **Failure stage** | Why did a wrong answer happen? | *Retrieval miss*: a gold doc wasn't retrieved. *Generation miss*: it was, but the answer was still wrong or a refusal. *Should have refused*: answered an unanswerable question |
 | **Latency p50 / p95** | How long does a typical / slow answer take? | Median and 95th-percentile wall-clock time per case |
 
 Rule-based scoring is the primary signal. An optional LLM-as-judge scorer is
@@ -101,12 +102,12 @@ biases (favoring longer answers, the first option shown, or their own outputs).
 74 golden cases (52 single-document, 9 multi-document, 13 unanswerable);
 RAG retrieves the top 4 passages. Reproduce with `python -m evalharness grid`.
 
-| Configuration | Accuracy | Hallucination rate | Refusal correctness | False refusals | Latency p50 / p95 |
-|---|---|---|---|---|---|
-| No retrieval, prompt v1 | 3.3% | 74.3% | 82.4% | 0.0% | 0.61s / 0.61s |
-| No retrieval, prompt v2 | 0.0% | 0.0% | 17.6% | 100.0% | 0.86s / 0.86s |
-| RAG, prompt v1 | 83.6% | 17.6% | 82.4% | 0.0% | 1.52s / 2.06s |
-| **RAG, prompt v2** | **82.0%** | **9.5%** | **83.8%** | 8.2% | 1.54s / 2.09s |
+| Configuration | Accuracy | Hallucination rate | Refusal correctness | False refusals | Retrieval recall@4 | Latency p50 / p95 |
+|---|---|---|---|---|---|---|
+| No retrieval, prompt v1 | 3.3% | 74.3% | 82.4% | 0.0% | n/a | 0.61s / 0.61s |
+| No retrieval, prompt v2 | 0.0% | 0.0% | 17.6% | 100.0% | n/a | 0.86s / 0.86s |
+| RAG, prompt v1 | 83.6% | 17.6% | 82.4% | 0.0% | 98.6% | 1.52s / 2.06s |
+| **RAG, prompt v2** | **82.0%** | **9.5%** | **83.8%** | 8.2% | 98.6% | 1.54s / 2.09s |
 
 **What the grid shows**
 
@@ -120,6 +121,11 @@ RAG retrieves the top 4 passages. Reproduce with `python -m evalharness grid`.
   decide whether "I don't know" or a wrong answer is worse for customers.
 - **Multi-document questions are the weak spot** (22% correct in both RAG
   configurations): they need two facts combined or a calculation.
+- **Search is not the bottleneck; answering is.** Retrieval finds the right
+  document for nearly every answerable question (recall@4 98.6%, MRR 0.94).
+  Of the 11 answerable questions RAG v2 gets wrong, 9 had the right document
+  in the prompt (*generation misses*) and only 2 are *retrieval misses*. So
+  the next investment should go into the prompt/model, not the search engine.
 - **Latency roughly doubles with RAG** because the prompt carries the
   retrieved passages (simulated from token counts on the mock backend).
 

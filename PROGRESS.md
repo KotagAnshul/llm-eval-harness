@@ -127,3 +127,17 @@ judgement call between "wrong answer" and "I don't know" rather than a
 free win. Multi-document questions (22%) are the obvious next target. The
 results table and these takeaways are now in the README, and the saved runs
 are committed under `results/` so anyone can inspect every answer.
+
+## 2026-12-03 — Run 1 (cont.): retrieval metrics and failure attribution
+
+Added document-level retrieval metrics (hit@k, recall@k and MRR, the
+average of 1/rank of the first correct document) and tagged every wrong
+answer with *where* it went wrong: a retrieval miss (search never surfaced
+the right document), a generation miss (the document was in the prompt but
+the answer was still wrong), or answering a question it should have refused.
+This is the most useful diagnostic so far, because it says where to spend
+the next week of effort. On the mock backend, search finds the right document
+for 98.6% of answerable questions, and 9 of the 11 answerable RAG v2 failures
+are generation misses. Improving retrieval would barely move the score;
+better answer synthesis would. The run scorecards, grid report and README
+now show these numbers, and two more spec acceptance criteria are checked off.

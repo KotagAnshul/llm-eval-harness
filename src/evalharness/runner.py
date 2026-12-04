@@ -20,6 +20,7 @@ from pathlib import Path
 from . import __version__
 from .agent import Agent
 from .golden import Case
+from .retrieval_metrics import annotate_records, retrieval_summary
 from .scoring import Scorer, summarize
 
 MOCK_NOTICE = (
@@ -77,7 +78,10 @@ def run_eval(agent: Agent, cases: list[Case], scorer: Scorer, name: str | None =
         k=agent.k if agent.retriever is not None else None, n_cases=len(cases),
         created_at=datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
     )
-    return RunResult(config=config, records=records, summary=summarize(scores))
+    annotate_records(records, used_retrieval=agent.retriever is not None)
+    summary = summarize(scores)
+    summary.update(retrieval_summary(records))
+    return RunResult(config=config, records=records, summary=summary)
 
 
 def _pct(x: float) -> str:
@@ -102,6 +106,17 @@ def render_summary_md(result: RunResult, max_failures: int = 20) -> str:
         f"| False refusals (answerable) | {_pct(s['false_refusal_rate'])} |",
         f"| Mean fact coverage | {_pct(s['mean_fact_coverage'])} |",
         f"| Latency p50 / p95 | {s['latency_p50_s']:.2f}s / {s['latency_p95_s']:.2f}s |",
+    ]
+    if s.get("retrieval_hit_rate") is not None:
+        lines += [
+            f"| Retrieval hit@{c.k} (any gold doc found) | {_pct(s['retrieval_hit_rate'])} |",
+            f"| Retrieval recall@{c.k} (share of gold docs found) | {_pct(s['retrieval_recall'])} |",
+            f"| Retrieval MRR | {s['retrieval_mrr']:.3f} |",
+        ]
+    if s.get("failure_stages"):
+        lines += ["", "Where failures come from: " + ", ".join(
+            f"{stage.replace('_', ' ')} **{n}**" for stage, n in s["failure_stages"].items()) + "."]
+    lines += [
         "",
         "| Category | Cases | Correct | Hallucination rate |",
         "|---|---|---|---|",
@@ -111,7 +126,7 @@ def render_summary_md(result: RunResult, max_failures: int = 20) -> str:
     failures = [r for r in result.records if not r["correct"]]
     lines += ["", f"## Failures ({len(failures)})", ""]
     for r in failures[:max_failures]:
-        why = []
+        why = [r["failure_stage"].replace("_", " ")] if r.get("failure_stage") else []
         if r["hallucinated"]:
             why.append("hallucinated: " + "; ".join(r["unsupported_claims"]))
         if r["refused"] and not r["should_refuse"]:
