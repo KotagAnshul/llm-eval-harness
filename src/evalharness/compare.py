@@ -9,13 +9,18 @@ about. So a comparison always lists:
 * **regressions**: cases A got right and B gets wrong
 * **fixes**: cases A got wrong and B gets right
 * **new hallucinations**: cases where B makes something up and A didn't
+* **is the difference real?** for each yes/no metric, a paired 95% interval
+  on the change and an exact McNemar p-value, computed only from the cases
+  where the two runs disagree. With ~60 cases a few points of movement is
+  often noise, and this section says so explicitly.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .runner import RunResult
+from .stats import PairedResult, paired_compare
 
 HEADLINE = [
     ("accuracy", "Accuracy (answerable)", True),
@@ -36,6 +41,27 @@ class Comparison:
     regressions: list[dict]
     fixes: list[dict]
     new_hallucinations: list[dict]
+    significance: dict[str, PairedResult] = field(default_factory=dict)
+
+
+#: (metric key, label, higher is better, which cases, per-case flag)
+PAIRED_METRICS = [
+    ("accuracy", "Accuracy (answerable)", True, "answerable", lambda r: r["correct"]),
+    ("hallucination_rate", "Hallucination rate", False, "all", lambda r: r["hallucinated"]),
+    ("refusal_correctness", "Refusal correctness", True, "all",
+     lambda r: r["refused"] == r["should_refuse"]),
+    ("false_refusal_rate", "False refusals", False, "answerable", lambda r: r["refused"]),
+]
+
+
+def paired_significance(a_records: list[dict], b_by_id: dict[str, dict]) -> dict[str, PairedResult]:
+    out = {}
+    for key, _, _, subset, flag in PAIRED_METRICS:
+        ids = [r["id"] for r in a_records if subset == "all" or not r["should_refuse"]]
+        a_by_id = {r["id"]: r for r in a_records}
+        out[key] = paired_compare(key, [flag(a_by_id[i]) for i in ids],
+                                  [flag(b_by_id[i]) for i in ids])
+    return out
 
 
 def compare_runs(a: RunResult, b: RunResult) -> Comparison:
@@ -65,7 +91,8 @@ def compare_runs(a: RunResult, b: RunResult) -> Comparison:
             fixes.append(pair)
         if rb["hallucinated"] and not ra["hallucinated"]:
             new_halluc.append(pair)
-    return Comparison(a.config.name, b.config.name, deltas, cats, regressions, fixes, new_halluc)
+    return Comparison(a.config.name, b.config.name, deltas, cats, regressions, fixes, new_halluc,
+                      paired_significance(a.records, b_by_id))
 
 
 def _fmt(key: str, v: float) -> str:
@@ -74,6 +101,14 @@ def _fmt(key: str, v: float) -> str:
 
 def _fmt_delta(key: str, d: float) -> str:
     return f"{d:+.2f}s" if key.startswith("latency") else f"{100 * d:+.1f} pts"
+
+
+def _verdict(r: PairedResult, higher_better: bool) -> str:
+    if r.a_only == r.b_only == 0:
+        return "no change"
+    if not r.significant:
+        return "could be noise"
+    return "real improvement" if (r.diff > 0) == higher_better else "real regression"
 
 
 def render_comparison_md(c: Comparison, max_cases: int = 10) -> str:
@@ -85,6 +120,18 @@ def render_comparison_md(c: Comparison, max_cases: int = 10) -> str:
     lines += ["", f"| Category (correct) | {c.a} | {c.b} | Change |", "|---|---|---|---|"]
     for cat, (va, vb, d) in c.category_deltas.items():
         lines.append(f"| {cat} | {_fmt('', va)} | {_fmt('', vb)} | {_fmt_delta('', d)} |")
+    if c.significance:
+        lines += ["", "**Is the difference real?** Paired test on the same cases "
+                  "(95% interval on the change; exact McNemar p-value).", "",
+                  "| Metric | Change | 95% interval | Only A / only B | p-value | Verdict |",
+                  "|---|---|---|---|---|---|"]
+        for key, label, higher_better, _, _ in PAIRED_METRICS:
+            r = c.significance[key]
+            if r.n == 0:
+                continue
+            lines.append(f"| {label} | {_fmt_delta('', r.diff)} | {100 * r.ci[0]:+.1f} to "
+                         f"{100 * r.ci[1]:+.1f} pts | {r.a_only} / {r.b_only} | "
+                         f"{r.p_value:.3f} | {_verdict(r, higher_better)} |")
     for title, items in (("Regressions (right → wrong)", c.regressions),
                          ("Fixes (wrong → right)", c.fixes),
                          ("New hallucinations", c.new_hallucinations)):
