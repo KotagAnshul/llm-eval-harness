@@ -47,7 +47,7 @@ These choices come from current evaluation practice:
 - [x] **1. Plan, README skeleton, project layout.** PLAN.md, README with
   problem / users / spec / acceptance criteria / metric definitions,
   `pyproject.toml`, `src/evalharness/`, `tests/`, `data/`, smoke test.
-- [ ] **2. Knowledge base.** Write 15-20 short Markdown docs for the fictional
+- [x] **2. Knowledge base.** Write 15-20 short Markdown docs for the fictional
   Quillbase product (plans and pricing, refunds, security, integrations,
   limits, SLAs, onboarding, troubleshooting). Loader + tests.
 - [ ] **3. Golden test set.** 60+ cases in `data/golden_set.jsonl`: answerable
