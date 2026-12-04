@@ -64,7 +64,7 @@ These choices come from current evaluation practice:
 - [x] **7. Runner CLI + results storage.** `python -m evalharness run
   --agent rag --prompt v1 --backend mock` writes per-case JSONL and a summary
   JSON/Markdown under `results/`.
-- [ ] **8. Experiment comparison.** Compare two runs: headline deltas,
+- [x] **8. Experiment comparison.** Compare two runs: headline deltas,
   per-category deltas, and a list of per-case regressions / fixes. Run the
   four-way grid: {no-RAG, RAG} x {prompt v1, prompt v2}.
 - [ ] **9. Retrieval metrics.** recall@k and MRR against gold source docs;

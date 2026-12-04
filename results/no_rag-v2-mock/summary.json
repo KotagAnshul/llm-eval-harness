@@ -1,0 +1,29 @@
+{
+  "n_cases": 74,
+  "accuracy": 0.0,
+  "overall_correct": 0.1757,
+  "hallucination_rate": 0.0,
+  "refusal_correctness": 0.1757,
+  "correct_refusal_rate": 1.0,
+  "false_refusal_rate": 1.0,
+  "mean_fact_coverage": 0.1311,
+  "latency_p50_s": 0.8572,
+  "latency_p95_s": 0.8611,
+  "by_category": {
+    "multi_doc": {
+      "n": 9,
+      "correct": 0.0,
+      "hallucination_rate": 0.0
+    },
+    "single_doc": {
+      "n": 52,
+      "correct": 0.0,
+      "hallucination_rate": 0.0
+    },
+    "unanswerable": {
+      "n": 13,
+      "correct": 1.0,
+      "hallucination_rate": 0.0
+    }
+  }
+}

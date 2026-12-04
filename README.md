@@ -92,19 +92,53 @@ biases (favoring longer answers, the first option shown, or their own outputs).
 
 ## 6. Results
 
-_Coming in milestones 8 and 13._ Results will always state which backend
-produced them; mock-backend numbers demonstrate the pipeline, not real model
-quality.
+> **Backend: offline mock.** No API key was used for these numbers. The mock
+> is a deterministic, *simulated* model (it answers by keyword-matching the
+> retrieved passages and fabricates when ungrounded), so these results show
+> that the harness works and what it can detect. They are **not** a
+> measurement of a real LLM. Real-model results are planned for milestone 11.
+
+74 golden cases (52 single-document, 9 multi-document, 13 unanswerable);
+RAG retrieves the top 4 passages. Reproduce with `python -m evalharness grid`.
+
+| Configuration | Accuracy | Hallucination rate | Refusal correctness | False refusals | Latency p50 / p95 |
+|---|---|---|---|---|---|
+| No retrieval, prompt v1 | 3.3% | 74.3% | 82.4% | 0.0% | 0.61s / 0.61s |
+| No retrieval, prompt v2 | 0.0% | 0.0% | 17.6% | 100.0% | 0.86s / 0.86s |
+| RAG, prompt v1 | 83.6% | 17.6% | 82.4% | 0.0% | 1.52s / 2.06s |
+| **RAG, prompt v2** | **82.0%** | **9.5%** | **83.8%** | 8.2% | 1.54s / 2.09s |
+
+**What the grid shows**
+
+- **Retrieval is what makes the assistant useful.** Without it, the v1
+  model confidently invents answers about a product it has never seen (74%
+  hallucination rate); the v2 model refuses everything. Neither is shippable.
+- **The grounded prompt (v2) is a trade-off, not a free win.** With RAG it
+  cuts hallucinations from 17.6% to 9.5% by correctly refusing 6 more
+  unanswerable questions, but it also starts refusing some answerable ones
+  (8.2% false refusals) and loses one previously correct answer. A PM has to
+  decide whether "I don't know" or a wrong answer is worse for customers.
+- **Multi-document questions are the weak spot** (22% correct in both RAG
+  configurations): they need two facts combined or a calculation.
+- **Latency roughly doubles with RAG** because the prompt carries the
+  retrieved passages (simulated from token counts on the mock backend).
+
+Full case-by-case comparisons: [`results/grid-mock.md`](results/grid-mock.md).
+Each run's scorecard and failure list: `results/<run>/summary.md`.
 
 ## 7. How to run
 
 ```bash
 python -m pip install -e ".[dev]"
-pytest                                   # 70 offline tests, no API key needed
+pytest                                   # offline tests, no API key needed
 
 # Evaluate one configuration (defaults: --agent rag --prompt v2 --backend mock)
 python -m evalharness run --agent no_rag --prompt v1
 python -m evalharness run --agent rag --prompt v2 --k 4
+
+# Compare two saved runs case by case, or run the whole 2x2 grid
+python -m evalharness compare results/rag-v1-mock results/rag-v2-mock
+python -m evalharness grid
 ```
 
 Each run writes `results/<agent>-<prompt>-<backend>/` with `summary.md` (a

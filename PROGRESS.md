@@ -110,3 +110,20 @@ false negatives: "Free plan users need an internet connection" is a correct
 "no" but contains none of the negation words the scorer looks for. Both are
 logged for the failure analysis (milestone 9) and judge calibration
 (milestone 12) instead of being quietly fixed by tuning the test set.
+
+## 2026-12-03 — Run 1 (cont.): experiment comparison and first results
+
+Added `compare`, which diffs two saved runs case by case, and `grid`, which
+runs all four configurations ({no retrieval, RAG} x {prompt v1, v2}) and
+writes one report. The comparison deliberately lists *which* cases regressed
+or got fixed, not only the change in the average, because a flat headline can
+hide a swap: a change that fixes 6 cases and breaks 4 shows as "+2". The
+first grid, run on the mock backend and labelled as simulated everywhere it
+appears, tells a clear product story. Retrieval is what makes the assistant
+useful at all (3% to 84% accuracy). The grounded v2 prompt then halves
+hallucinations (17.6% to 9.5%) by refusing six more unanswerable questions,
+at the cost of an 8% false-refusal rate and one regression, which is a
+judgement call between "wrong answer" and "I don't know" rather than a
+free win. Multi-document questions (22%) are the obvious next target. The
+results table and these takeaways are now in the README, and the saved runs
+are committed under `results/` so anyone can inspect every answer.

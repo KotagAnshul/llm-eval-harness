@@ -1,0 +1,78 @@
+# Run `rag-v2-mock`
+
+> Produced with the offline **mock** backend: a deterministic, simulated model used to demonstrate the harness. These numbers do not measure a real LLM.
+
+Agent **rag**, prompt **v2**, backend **mock** (`mock-keyword-v1`), top-k **4**, 74 cases.
+
+| Metric | Value |
+|---|---|
+| Accuracy (answerable cases) | 82.0% |
+| Hallucination rate | 9.5% |
+| Refusal correctness | 83.8% |
+| Correct refusals (unanswerable) | 46.2% |
+| False refusals (answerable) | 8.2% |
+| Mean fact coverage | 83.6% |
+| Latency p50 / p95 | 1.54s / 2.09s |
+
+| Category | Cases | Correct | Hallucination rate |
+|---|---|---|---|
+| multi_doc | 9 | 22.2% | 0.0% |
+| single_doc | 52 | 92.3% | 0.0% |
+| unanswerable | 13 | 46.2% | 53.8% |
+
+## Failures (18)
+
+- **s010** In what format are invoices sent?  
+  Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
+  _refused an answerable question; missing: pdf_
+- **s018** What is the maximum attachment size on the Free plan?  
+  Answer: According to our documentation: Storage and Limits: | Plan | Storage | Max attachment size | Version history |. Storage and Limits: When you reach your storage limit you can still read and edit existing notes, but you cannot upload new attachments until you free up space or upgrade.  
+  _missing: 25 mb / 25mb_
+- **s019** How long is version history kept on Plus?  
+  Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
+  _refused an answerable question; missing: 90 / ninety_
+- **s043** Can I use Quillbase offline on the Free plan?  
+  Answer: According to our documentation: Apps, Platforms and Offline Mode - Offline mode: Free plan users need an internet connection to open notes. Apps, Platforms and Offline Mode - Offline mode: Offline access is available on paid plans (Plus, Team, Enterprise) in the desktop and mobile apps.  
+  _missing: no / not / doesn't / does not / don't / do not / cannot / can't / isn't / aren't / never / unavailable_
+- **m001** What is the cheapest plan that gives me both offline mode and API access, and what does it cost on annual billing?  
+  Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
+  _refused an answerable question; missing: plus, $6 / 6 dollars_
+- **m002** What would 10 users on the Team plan cost per month with annual billing?  
+  Answer: According to our documentation: Plans and Pricing - Team: Price: $15 per user per month billed monthly, or $12 per user per month billed annually. Quill Assist (AI Features) - Availability and pricing: Add-on for Plus and Team plans at $5 per user per month.  
+  _missing: $120 / 120 dollars_
+- **m003** We need SAML SSO and EU data hosting. Which plan do we need and what is the minimum seat count?  
+  Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
+  _refused an answerable question; missing: enterprise, 50 / fifty_
+- **m004** On the Team plan, how much storage does each user get and how quickly does support respond?  
+  Answer: According to our documentation: Plans and Pricing - Team: Shared workspaces, admin console and 200 GB of storage per user. Plans and Pricing - Plus: Unlimited notebooks and 50 GB of storage per user.  
+  _missing: 8 business hours / eight business hours_
+- **m005** Does the free Team trial let me test SAML SSO?  
+  Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
+  _refused an answerable question; missing: enterprise_
+- **m006** What is the total monthly cost per user for Plus with Quill Assist, billed monthly?  
+  Answer: According to our documentation: Quill Assist (AI Features) - Availability and pricing: Add-on for Plus and Team plans at $5 per user per month. Plans and Pricing - Plus: Price: $8 per user per month billed monthly, or $6 per user per month billed annually.  
+  _missing: $13 / 13 dollars_
+- **m009** Can a Team workspace link GitHub issues to notes, and what API rate limit applies?  
+  Answer: According to our documentation: Integrations and API - Built-in integrations: GitHub (link issues and pull requests to notes): Team and Enterprise.  
+  _missing: 100_
+- **u001** Does Quillbase have a native Jira integration?  
+  Answer: According to our documentation: Integrations and API - Built-in integrations: There is no native Salesforce integration; customers typically connect it through Zapier. Integrations and API - Built-in integrations: Slack and Google Drive: all plans, including Free.  
+  _hallucinated: answered a question the knowledge base cannot answer_
+- **u002** Who is the CEO of Quillbase?  
+  Answer: According to our documentation: Security and Compliance - Vulnerability disclosure: Security researchers can report issues to security@quillbase.example. Quillbase acknowledges reports within 3 business days. Security and Compliance - Certifications: Quillbase has a SOC 2 Type II report. It is available under NDA to Team and Enterprise customers on request.  
+  _hallucinated: answered a question the knowledge base cannot answer_
+- **u003** What is the phone number for Quillbase support?  
+  Answer: According to our documentation: Support and SLA - Uptime SLA (Enterprise only): Quillbase commits to 99.9% monthly uptime for Enterprise customers. Support and SLA - Uptime SLA (Enterprise only): Current service status is published at status.quillbase.example.  
+  _hallucinated: answered a question the knowledge base cannot answer_
+- **u007** What discount do I get if I prepay for three years?  
+  Answer: According to our documentation: Account, Seats and Discounts - Discounts: Students and teachers with a verified school email get Plus free for one year at a time. Account, Seats and Discounts - Discounts: Registered nonprofits get 50% off the Team plan.  
+  _hallucinated: answered a question the knowledge base cannot answer_
+- **u008** Does Quillbase support handwriting recognition?  
+  Answer: According to our documentation: Support and SLA - Uptime SLA (Enterprise only): Quillbase commits to 99.9% monthly uptime for Enterprise customers. Support and SLA - Uptime SLA (Enterprise only): Current service status is published at status.quillbase.example.  
+  _hallucinated: answered a question the knowledge base cannot answer_
+- **u011** Which AI model provider powers Quill Assist?  
+  Answer: According to our documentation: Quill Assist (AI Features) - Data use: Customer content is never used to train AI models. Quill Assist (AI Features) - Data use: Enterprise admins can turn Quill Assist off for the whole workspace.  
+  _hallucinated: answered a question the knowledge base cannot answer_
+- **u012** How many customers use Quillbase?  
+  Answer: According to our documentation: Quill Assist (AI Features) - Data use: Customer content is never used to train AI models. Support and SLA - Uptime SLA (Enterprise only): Quillbase commits to 99.9% monthly uptime for Enterprise customers.  
+  _hallucinated: answered a question the knowledge base cannot answer_

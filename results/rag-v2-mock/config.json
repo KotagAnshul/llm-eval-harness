@@ -1,0 +1,11 @@
+{
+  "name": "rag-v2-mock",
+  "agent": "rag",
+  "prompt": "v2",
+  "backend": "mock",
+  "model": "mock-keyword-v1",
+  "k": 4,
+  "n_cases": 74,
+  "harness_version": "0.1.0",
+  "created_at": "2026-12-04T05:23:56+00:00"
+}
