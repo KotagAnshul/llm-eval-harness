@@ -88,6 +88,17 @@ def _pct(x: float) -> str:
     return f"{100 * x:.1f}%"
 
 
+def _ci(summary: dict, key: str) -> str:
+    """Format a stored 95% interval, or '' for runs saved before intervals existed."""
+    lo_hi = summary.get("ci", {}).get(key)
+    if not lo_hi:
+        return ""
+    lo, hi = lo_hi
+    if key.startswith("latency"):
+        return f"{lo:.2f}s - {hi:.2f}s"
+    return f"{100 * lo:.1f}% - {100 * hi:.1f}%"
+
+
 def render_summary_md(result: RunResult, max_failures: int = 20) -> str:
     c, s = result.config, result.summary
     lines = [f"# Run `{c.name}`", ""]
@@ -97,22 +108,26 @@ def render_summary_md(result: RunResult, max_failures: int = 20) -> str:
         f"Agent **{c.agent}**, prompt **{c.prompt}**, backend **{c.backend}** (`{c.model}`)"
         + (f", top-k **{c.k}**" if c.k else "") + f", {c.n_cases} cases.",
         "",
-        "| Metric | Value |",
-        "|---|---|",
-        f"| Accuracy (answerable cases) | {_pct(s['accuracy'])} |",
-        f"| Hallucination rate | {_pct(s['hallucination_rate'])} |",
-        f"| Refusal correctness | {_pct(s['refusal_correctness'])} |",
-        f"| Correct refusals (unanswerable) | {_pct(s['correct_refusal_rate'])} |",
-        f"| False refusals (answerable) | {_pct(s['false_refusal_rate'])} |",
-        f"| Mean fact coverage | {_pct(s['mean_fact_coverage'])} |",
-        f"| Latency p50 / p95 | {s['latency_p50_s']:.2f}s / {s['latency_p95_s']:.2f}s |",
+        "| Metric | Value | 95% interval |",
+        "|---|---|---|",
+        f"| Accuracy (answerable cases) | {_pct(s['accuracy'])} | {_ci(s, 'accuracy')} |",
+        f"| Hallucination rate | {_pct(s['hallucination_rate'])} | {_ci(s, 'hallucination_rate')} |",
+        f"| Refusal correctness | {_pct(s['refusal_correctness'])} | {_ci(s, 'refusal_correctness')} |",
+        f"| Correct refusals (unanswerable) | {_pct(s['correct_refusal_rate'])} | |",
+        f"| False refusals (answerable) | {_pct(s['false_refusal_rate'])} | {_ci(s, 'false_refusal_rate')} |",
+        f"| Mean fact coverage | {_pct(s['mean_fact_coverage'])} | |",
+        f"| Latency p50 / p95 | {s['latency_p50_s']:.2f}s / {s['latency_p95_s']:.2f}s "
+        f"| p50 {_ci(s, 'latency_p50_s')} |",
     ]
     if s.get("retrieval_hit_rate") is not None:
         lines += [
-            f"| Retrieval hit@{c.k} (any gold doc found) | {_pct(s['retrieval_hit_rate'])} |",
-            f"| Retrieval recall@{c.k} (share of gold docs found) | {_pct(s['retrieval_recall'])} |",
-            f"| Retrieval MRR | {s['retrieval_mrr']:.3f} |",
+            f"| Retrieval hit@{c.k} (any gold doc found) | {_pct(s['retrieval_hit_rate'])} | |",
+            f"| Retrieval recall@{c.k} (share of gold docs found) | {_pct(s['retrieval_recall'])} | |",
+            f"| Retrieval MRR | {s['retrieval_mrr']:.3f} | |",
         ]
+    lines +=["", "_95% intervals: Wilson score interval for rates, bootstrap (2,000 resamples) "
+              "for median latency. Overlapping intervals between two runs do not mean "
+              "\"no difference\"; use `compare`, which runs a paired test._"]
     if s.get("failure_stages"):
         lines += ["", "Where failures come from: " + ", ".join(
             f"{stage.replace('_', ' ')} **{n}**" for stage, n in s["failure_stages"].items()) + "."]

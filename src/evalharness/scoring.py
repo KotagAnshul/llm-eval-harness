@@ -28,6 +28,7 @@ from dataclasses import asdict, dataclass, field
 
 from .golden import Case
 from .kb import Document
+from .stats import bootstrap_ci, rate_ci
 from .textmatch import matches_any, normalize
 
 REFUSAL_PATTERNS = (
@@ -126,6 +127,10 @@ def _rate(flags: list[bool]) -> float:
     return round(sum(flags) / len(flags), 4) if flags else float("nan")
 
 
+def _ci(interval: tuple[float, float]) -> list[float]:
+    return [round(interval[0], 4), round(interval[1], 4)]
+
+
 def summarize(scores: list[CaseScore]) -> dict:
     """Headline metrics for a run. Rates are fractions in [0, 1]."""
     answerable = [s for s in scores if not s.should_refuse]
@@ -146,6 +151,14 @@ def summarize(scores: list[CaseScore]) -> dict:
         if answerable else float("nan"),
         "latency_p50_s": round(percentile(latencies, 50), 4),
         "latency_p95_s": round(percentile(latencies, 95), 4),
+        # 95% intervals: Wilson for rates, bootstrap for the latency median.
+        "ci": {
+            "accuracy": _ci(rate_ci([s.correct for s in answerable])),
+            "hallucination_rate": _ci(rate_ci([s.hallucinated for s in scores])),
+            "refusal_correctness": _ci(rate_ci([s.refused == s.should_refuse for s in scores])),
+            "false_refusal_rate": _ci(rate_ci([s.refused for s in answerable])),
+            "latency_p50_s": _ci(bootstrap_ci(latencies, lambda xs: percentile(xs, 50))),
+        },
         "by_category": {
             cat: {
                 "n": len(group),

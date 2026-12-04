@@ -62,3 +62,24 @@ def test_cli_run(tmp_path, capsys):
 def test_cli_rejects_unknown_backend(tmp_path):
     with pytest.raises(ValueError, match="unknown backend"):
         main(["run", "--backend", "nope", "--out", str(tmp_path)])
+
+
+def test_summary_has_intervals_around_point_estimates(setup):
+    docs, cases, scorer = setup
+    s = run_eval(build_agent("rag", "v2", "mock", 4, docs), cases, scorer).summary
+    for key in ("accuracy", "hallucination_rate", "refusal_correctness", "false_refusal_rate",
+                "latency_p50_s"):
+        lo, hi = s["ci"][key]
+        assert lo <= s[key] <= hi, key
+    # 61 answerable cases: a 95% interval on accuracy is roughly +/- 10 points wide
+    lo, hi = s["ci"]["accuracy"]
+    assert 0.12 < hi - lo < 0.25
+
+
+def test_scorecard_shows_intervals_and_tolerates_old_runs(setup):
+    from evalharness.runner import render_summary_md
+    docs, cases, scorer = setup
+    result = run_eval(build_agent("rag", "v2", "mock", 4, docs), cases, scorer)
+    assert "95% interval" in render_summary_md(result)
+    del result.summary["ci"]                      # a run saved before intervals existed
+    assert "| Accuracy (answerable cases) |" in render_summary_md(result)
