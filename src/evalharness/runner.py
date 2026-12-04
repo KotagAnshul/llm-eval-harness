@@ -49,6 +49,17 @@ class RunResult:
     summary: dict
 
 
+def usage_summary(records: list[dict], model: str) -> dict:
+    """Token totals and, when the model's price is known, estimated cost."""
+    from .remote import cost_usd
+    inp = sum(r["input_tokens"] for r in records)
+    out = sum(r["output_tokens"] for r in records)
+    cost = cost_usd(model, inp, out)
+    return {"input_tokens": inp, "output_tokens": out, "cost_usd": cost,
+            "cost_per_1k_questions_usd": round(1000 * cost / len(records), 4)
+            if cost is not None and records else None}
+
+
 def default_run_name(agent: Agent) -> str:
     return f"{agent.kind}-{agent.prompt.version}-{agent.backend.name}"
 
@@ -81,6 +92,7 @@ def run_eval(agent: Agent, cases: list[Case], scorer: Scorer, name: str | None =
     annotate_records(records, used_retrieval=agent.retriever is not None)
     summary = summarize(scores)
     summary.update(retrieval_summary(records))
+    summary.update(usage_summary(records, config.model))
     return RunResult(config=config, records=records, summary=summary)
 
 

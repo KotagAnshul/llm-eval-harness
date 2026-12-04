@@ -153,8 +153,23 @@ def _fabricate(question: str) -> str:
 
 # --- registry ---------------------------------------------------------------
 
-def get_backend(name: str, **kwargs) -> ModelBackend:
-    """Create a backend by name. Real backends are added in milestone 11."""
+BACKENDS = ("mock", "anthropic", "openai", "local")
+
+
+def get_backend(name: str, model: str | None = None, **kwargs) -> ModelBackend:
+    """Create a backend by name.
+
+    ``mock`` needs nothing. ``anthropic`` and ``openai`` read their API key from
+    the environment and raise ``MissingAPIKey`` if it is absent. ``local``
+    talks to an OpenAI-compatible server on this machine (e.g. Ollama).
+    """
     if name == "mock":
-        return MockBackend(**kwargs)
-    raise ValueError(f"unknown backend {name!r}; available: mock")
+        return MockBackend(model=model, **kwargs) if model else MockBackend(**kwargs)
+    from . import remote  # imported lazily: the mock path never touches the network code
+    if name == "anthropic":
+        return remote.AnthropicBackend(model=model, **kwargs)
+    if name == "openai":
+        return remote.openai_backend(model=model, **kwargs)
+    if name == "local":
+        return remote.local_backend(model=model, **kwargs)
+    raise ValueError(f"unknown backend {name!r}; available: {', '.join(BACKENDS)}")

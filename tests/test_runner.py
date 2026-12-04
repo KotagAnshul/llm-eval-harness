@@ -59,9 +59,25 @@ def test_cli_run(tmp_path, capsys):
     assert (tmp_path / "no_rag-v2-mock" / "summary.json").exists()
 
 
-def test_cli_rejects_unknown_backend(tmp_path):
-    with pytest.raises(ValueError, match="unknown backend"):
+def test_cli_rejects_unknown_backend(tmp_path, capsys):
+    with pytest.raises(SystemExit):
         main(["run", "--backend", "nope", "--out", str(tmp_path)])
+    assert "invalid choice" in capsys.readouterr().err
+
+
+def test_cli_missing_key_is_a_clean_error(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert main(["run", "--backend", "anthropic", "--out", str(tmp_path), "--limit", "1"]) == 2
+    err = capsys.readouterr().err
+    assert "ANTHROPIC_API_KEY" in err and "--backend mock" in err
+    assert not any(tmp_path.iterdir())          # nothing half-written
+
+
+def test_summary_reports_tokens_and_cost(setup):
+    docs, cases, scorer = setup
+    s = run_eval(build_agent("rag", "v2", "mock", 4, docs), cases[:5], scorer).summary
+    assert s["input_tokens"] > 0 and s["output_tokens"] > 0
+    assert s["cost_usd"] == 0.0                   # the mock is free
 
 
 def test_summary_has_intervals_around_point_estimates(setup):

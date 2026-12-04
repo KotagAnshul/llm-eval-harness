@@ -3,6 +3,10 @@
     python -m evalharness run --agent rag --prompt v2 --backend mock
     python -m evalharness compare results/no_rag-v1-mock results/rag-v2-mock
     python -m evalharness grid --backend mock      # all 4 configs + grid.md
+
+Real models: --backend anthropic (ANTHROPIC_API_KEY), --backend openai
+(OPENAI_API_KEY) or --backend local (an OpenAI-compatible server such as
+Ollama at LOCAL_LLM_BASE_URL). Keys are read from the environment only.
 """
 
 from __future__ import annotations
@@ -16,16 +20,18 @@ from .agent import Agent
 from .compare import compare_runs, render_comparison_md
 from .golden import load_golden
 from .kb import load_kb
-from .models import get_backend
+from .models import BACKENDS, get_backend
+from .remote import MissingAPIKey
 from .prompts import PROMPTS, get_prompt
 from .retrieval import BM25Retriever
 from .runner import MOCK_NOTICE, load_run, run_eval, save_run
 from .scoring import Scorer
 
 
-def build_agent(agent: str, prompt: str, backend: str, k: int, docs) -> Agent:
+def build_agent(agent: str, prompt: str, backend: str, k: int, docs,
+                model: str | None = None) -> Agent:
     retriever = BM25Retriever.from_kb(docs) if agent == "rag" else None
-    return Agent(get_backend(backend), get_prompt(prompt), retriever=retriever, k=k)
+    return Agent(get_backend(backend, model=model), get_prompt(prompt), retriever=retriever, k=k)
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -33,7 +39,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     cases = load_golden(kb_ids=set(docs))
     if args.limit:
         cases = cases[: args.limit]
-    agent = build_agent(args.agent, args.prompt, args.backend, args.k, docs)
+    agent = build_agent(args.agent, args.prompt, args.backend, args.k, docs, args.model)
     result = run_eval(agent, cases, Scorer(docs), name=args.name)
     run_dir = save_run(result, args.out)
     s = result.summary
@@ -64,13 +70,13 @@ def _with_ci(summary: dict, key: str) -> str:
     return f"{summary[key]:.1%} [{lo:.0%}-{hi:.0%}]"
 
 
-def run_grid(backend: str, k: int, out: Path | str) -> str:
+def run_grid(backend: str, k: int, out: Path | str, model: str | None = None) -> str:
     docs = load_kb()
     cases = load_golden(kb_ids=set(docs))
     scorer = Scorer(docs)
     results = {}
     for agent_kind, prompt in GRID:
-        result = run_eval(build_agent(agent_kind, prompt, backend, k, docs), cases, scorer)
+        result = run_eval(build_agent(agent_kind, prompt, backend, k, docs, model), cases, scorer)
         save_run(result, out)
         results[(agent_kind, prompt)] = result
 
@@ -106,7 +112,7 @@ def run_grid(backend: str, k: int, out: Path | str) -> str:
 
 
 def cmd_grid(args: argparse.Namespace) -> int:
-    report = run_grid(args.backend, args.k, args.out)
+    report = run_grid(args.backend, args.k, args.out, args.model)
     print(report.split("\n# ", 1)[0])
     print(f"full report: {Path(args.out) / f'grid-{args.backend}.md'}")
     return 0
@@ -120,7 +126,9 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run", help="evaluate one configuration on the golden set")
     run.add_argument("--agent", choices=["rag", "no_rag"], default="rag")
     run.add_argument("--prompt", choices=sorted(PROMPTS), default="v2")
-    run.add_argument("--backend", default="mock")
+    run.add_argument("--backend", choices=BACKENDS, default="mock",
+                     help="mock (offline), anthropic, openai, or local (OpenAI-compatible server)")
+    run.add_argument("--model", help="model name for the backend (default: backend's default)")
     run.add_argument("--k", type=int, default=4, help="chunks retrieved per question (rag only)")
     run.add_argument("--name", help="run folder name (default: <agent>-<prompt>-<backend>)")
     run.add_argument("--out", default="results", help="results directory")
@@ -133,13 +141,18 @@ def main(argv: list[str] | None = None) -> int:
     cmp_.set_defaults(func=cmd_compare)
 
     grid = sub.add_parser("grid", help="run {no_rag, rag} x {v1, v2} and write a comparison report")
-    grid.add_argument("--backend", default="mock")
+    grid.add_argument("--backend", choices=BACKENDS, default="mock")
+    grid.add_argument("--model")
     grid.add_argument("--k", type=int, default=4)
     grid.add_argument("--out", default="results")
     grid.set_defaults(func=cmd_grid)
 
     args = parser.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except MissingAPIKey as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
