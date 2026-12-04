@@ -58,7 +58,7 @@ These choices come from current evaluation practice:
   baseline agent. Latency is measured per call.
 - [x] **5. Retrieval + RAG agent.** Pure-Python BM25 retriever over the KB,
   RAG agent that puts top-k chunks in the prompt. Tests for ranking.
-- [ ] **6. Scoring metrics.** Accuracy (required-fact coverage), hallucination
+- [x] **6. Scoring metrics.** Accuracy (required-fact coverage), hallucination
   rate (unsupported numbers/claims + answering when it should refuse),
   refusal correctness, latency p50/p95. Unit tests with hand-made examples.
 - [ ] **7. Runner CLI + results storage.** `python -m evalharness run

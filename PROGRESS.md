@@ -73,3 +73,23 @@ the time and in the top 4 every time; the test suite keeps a floor of 85% so
 a future change that breaks search fails loudly. Writing the tests also
 caught a real bug in the shared word-stemmer ("notes" was being reduced to
 "not"), which would have quietly hurt both retrieval and the mock model.
+
+## 2026-12-03 — Run 1 (cont.): scoring metrics
+
+Implemented the rule-based scorer behind the README's metric definitions.
+Each answer gets: did it refuse, what share of required facts it contains,
+whether it is correct (all facts and no refusal; or, for unanswerable
+questions, a refusal), and whether it hallucinated. Hallucination is scored
+conservatively: it only counts what can be proved unsupported, meaning
+answering an unanswerable question, quoting a number that appears nowhere in
+the knowledge base, or naming a plan that doesn't exist. Wrong-but-plausible
+answers made of real vocabulary show up as accuracy misses instead, and that
+gap is what the optional LLM judge in milestone 12 is for. A refusal on an
+answerable question counts as a *false refusal*, not a hallucination, because
+for a support bot "I don't know, let me get a human" is a cost to the
+customer but not a lie. The run summary reports accuracy, hallucination
+rate, refusal correctness, false-refusal rate, fact coverage, latency
+p50/p95 and per-category breakdowns. A first dry run on the mock backend
+(simulated model, not a real one) already shows the trade-off the project is
+about: retrieval lifts accuracy from about 3% to about 84%, and the grounded
+v2 prompt roughly halves hallucinations while adding a few false refusals.
