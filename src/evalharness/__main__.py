@@ -1,6 +1,8 @@
 """Command-line entry point.
 
     python -m evalharness run --agent rag --prompt v2 --backend mock
+    python -m evalharness compare results/no_rag-v1-mock results/rag-v2-mock
+    python -m evalharness grid --backend mock      # all 4 configs + grid.md
 """
 
 from __future__ import annotations
@@ -8,13 +10,16 @@ from __future__ import annotations
 import argparse
 import sys
 
+from pathlib import Path
+
 from .agent import Agent
+from .compare import compare_runs, render_comparison_md
 from .golden import load_golden
 from .kb import load_kb
 from .models import get_backend
 from .prompts import PROMPTS, get_prompt
 from .retrieval import BM25Retriever
-from .runner import run_eval, save_run
+from .runner import MOCK_NOTICE, load_run, run_eval, save_run
 from .scoring import Scorer
 
 
@@ -39,6 +44,59 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_compare(args: argparse.Namespace) -> int:
+    print(render_comparison_md(compare_runs(load_run(args.run_a), load_run(args.run_b))))
+    return 0
+
+
+#: The experiment grid: does retrieval help, does the grounded prompt help,
+#: and what do they do together?
+GRID = [("no_rag", "v1"), ("no_rag", "v2"), ("rag", "v1"), ("rag", "v2")]
+GRID_COMPARISONS = [
+    (("no_rag", "v1"), ("rag", "v1"), "Effect of adding retrieval (RAG)"),
+    (("rag", "v1"), ("rag", "v2"), "Effect of the grounded prompt, with RAG"),
+    (("no_rag", "v1"), ("rag", "v2"), "Baseline vs best configuration"),
+]
+
+
+def run_grid(backend: str, k: int, out: Path | str) -> str:
+    docs = load_kb()
+    cases = load_golden(kb_ids=set(docs))
+    scorer = Scorer(docs)
+    results = {}
+    for agent_kind, prompt in GRID:
+        result = run_eval(build_agent(agent_kind, prompt, backend, k, docs), cases, scorer)
+        save_run(result, out)
+        results[(agent_kind, prompt)] = result
+
+    lines = ["# Experiment grid", ""]
+    if backend == "mock":
+        lines += [f"> {MOCK_NOTICE}", ""]
+    lines += [f"{len(cases)} golden cases, backend `{backend}`, top-k {k} for RAG.", "",
+              "| Config | Accuracy | Hallucination | Refusal correctness | False refusals | p50 | p95 |",
+              "|---|---|---|---|---|---|---|"]
+    for key, r in results.items():
+        s = r.summary
+        lines.append(
+            f"| {r.config.name} | {s['accuracy']:.1%} | {s['hallucination_rate']:.1%} | "
+            f"{s['refusal_correctness']:.1%} | {s['false_refusal_rate']:.1%} | "
+            f"{s['latency_p50_s']:.2f}s | {s['latency_p95_s']:.2f}s |")
+    for a, b, title in GRID_COMPARISONS:
+        lines += ["", f"# {title}", "",
+                  render_comparison_md(compare_runs(results[a], results[b])).rstrip()]
+    report = "\n".join(lines) + "\n"
+    Path(out).mkdir(parents=True, exist_ok=True)
+    (Path(out) / f"grid-{backend}.md").write_text(report)
+    return report
+
+
+def cmd_grid(args: argparse.Namespace) -> int:
+    report = run_grid(args.backend, args.k, args.out)
+    print(report.split("\n# ", 1)[0])
+    print(f"full report: {Path(args.out) / f'grid-{args.backend}.md'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="evalharness", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -53,6 +111,17 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--out", default="results", help="results directory")
     run.add_argument("--limit", type=int, help="only run the first N cases (smoke tests)")
     run.set_defaults(func=cmd_run)
+
+    cmp_ = sub.add_parser("compare", help="compare two saved runs case by case")
+    cmp_.add_argument("run_a", help="baseline run folder")
+    cmp_.add_argument("run_b", help="candidate run folder")
+    cmp_.set_defaults(func=cmd_compare)
+
+    grid = sub.add_parser("grid", help="run {no_rag, rag} x {v1, v2} and write a comparison report")
+    grid.add_argument("--backend", default="mock")
+    grid.add_argument("--k", type=int, default=4)
+    grid.add_argument("--out", default="results")
+    grid.set_defaults(func=cmd_grid)
 
     args = parser.parse_args(argv)
     return args.func(args)
