@@ -26,3 +26,10 @@ def test_words_respect_boundaries():
 def test_matches_any():
     assert matches_any("Type 2 report", ["type ii", "type 2"])
     assert not matches_any("", ["x"])
+
+
+def test_stemming_handles_plurals_without_mangling():
+    from evalharness.textmatch import content_tokens
+
+    assert content_tokens("notes classes searches seats pricing provided access") == [
+        "note", "class", "search", "seat", "pric", "provid", "access"]

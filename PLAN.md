@@ -56,7 +56,7 @@ These choices come from current evaluation practice:
 - [x] **4. Model interface + mock backend + baseline agent.** `ModelBackend`
   protocol, deterministic `MockBackend`, prompt templates (v1), and a no-RAG
   baseline agent. Latency is measured per call.
-- [ ] **5. Retrieval + RAG agent.** Pure-Python BM25 retriever over the KB,
+- [x] **5. Retrieval + RAG agent.** Pure-Python BM25 retriever over the KB,
   RAG agent that puts top-k chunks in the prompt. Tests for ranking.
 - [ ] **6. Scoring metrics.** Accuracy (required-fact coverage), hallucination
   rate (unsupported numbers/claims + answering when it should refuse),

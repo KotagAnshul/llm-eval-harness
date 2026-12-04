@@ -40,3 +40,39 @@ def contains_phrase(text: str, phrase: str) -> bool:
 def matches_any(text: str, alternatives: list[str]) -> bool:
     """True if any alternative phrasing of a fact appears in ``text``."""
     return any(contains_phrase(text, alt) for alt in alternatives)
+
+
+# --- content-word tokenization ------------------------------------------
+
+_STOPWORDS = frozenset(
+    """a an the and or of to in on for with by at from is are was be been do does
+    did can could i we you my our your it its this that what which who how when
+    where why if there any much many get have has will would should me us their
+    they them per about as up so not no""".split()
+)
+
+
+def _stem(word: str) -> str:
+    """A deliberately tiny stemmer: plurals and -ing/-ed on longer words."""
+    if len(word) <= 4 or word.isdigit():
+        return word
+    for suffix in ("ing", "ed"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 4:
+            return word[: -len(suffix)]
+    if re.search(r"(ss|x|z|ch|sh)es$", word):  # classes, taxes, searches
+        return word[:-2]
+    if word.endswith("s") and not word.endswith("ss"):  # notes -> note
+        return word[:-1]
+    return word
+
+
+def content_tokens(text: str) -> list[str]:
+    """Content words of ``text`` in order (with repeats): lowercased,
+    stopwords removed, lightly stemmed. Used for retrieval and by the mock."""
+    words = re.findall(r"[a-z0-9]+", normalize(text))
+    return [_stem(w) for w in words if w not in _STOPWORDS and len(w) > 1]
+
+
+def keywords(text: str) -> set[str]:
+    """Distinct content words of ``text``."""
+    return set(content_tokens(text))

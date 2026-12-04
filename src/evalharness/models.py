@@ -27,6 +27,8 @@ import re
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
+from .textmatch import keywords
+
 #: Phrase a prompt uses to ask the model to refuse when the answer is missing.
 #: The mock looks for it; real models simply read the instruction.
 STRICT_MARKER = "say you don't know"
@@ -62,27 +64,6 @@ def estimate_tokens(text: str) -> int:
 
 
 # --- mock -------------------------------------------------------------------
-
-_STOPWORDS = frozenset(
-    """a an the and or of to in on for with by at from is are was be been do does
-    did can could i we you my our your it its this that what which who how when
-    where why if there any much many get have has will would should me us their
-    they them per about as up so not no""".split()
-)
-
-
-def _stem(word: str) -> str:
-    for suffix in ("ing", "ed", "es", "s"):
-        if len(word) > 4 and word.endswith(suffix):
-            return word[: -len(suffix)]
-    return word
-
-
-def keywords(text: str) -> set[str]:
-    """Content words of ``text``: lowercased, stopwords removed, lightly stemmed."""
-    words = re.findall(r"[a-z0-9]+", text.lower())
-    return {_stem(w) for w in words if w not in _STOPWORDS and len(w) > 1}
-
 
 _SOURCE_LINE = re.compile(r"^\[(\d+)\]\s*(.*)$")
 

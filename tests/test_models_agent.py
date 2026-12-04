@@ -2,7 +2,8 @@ import pytest
 
 from evalharness.agent import Agent
 from evalharness.kb import Chunk, load_kb
-from evalharness.models import REFUSAL_TEXT, MockBackend, ModelBackend, get_backend, keywords
+from evalharness.models import REFUSAL_TEXT, MockBackend, ModelBackend, get_backend
+from evalharness.textmatch import keywords
 from evalharness.prompts import get_prompt
 
 

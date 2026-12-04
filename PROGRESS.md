@@ -60,3 +60,16 @@ Prompts are versioned data: v1 is a typical first draft ("be helpful"), v2
 is grounded ("answer only from the sources, otherwise say you don't know and
 offer a human"). The agent combines a backend, a prompt version and an
 optional retriever, so "no-RAG vs RAG" and "v1 vs v2" are just configuration.
+
+## 2026-12-03 — Run 1 (cont.): BM25 retrieval
+
+Added the retrieval step that turns the baseline into a RAG assistant: a
+pure-Python BM25 ranker (the classic search-engine formula that rewards rare,
+specific words like "HIPAA" more than common ones like "plan") over the
+heading-level chunks. Plugging it into the agent is one argument, so the same
+model and prompt can be compared with and without retrieval. A quick check on
+the 61 answerable golden cases puts a correct source document first 90% of
+the time and in the top 4 every time; the test suite keeps a floor of 85% so
+a future change that breaks search fails loudly. Writing the tests also
+caught a real bug in the shared word-stemmer ("notes" was being reduced to
+"not"), which would have quietly hurt both retrieval and the mock model.
