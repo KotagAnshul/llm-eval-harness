@@ -50,7 +50,7 @@ These choices come from current evaluation practice:
 - [x] **2. Knowledge base.** Write 15-20 short Markdown docs for the fictional
   Quillbase product (plans and pricing, refunds, security, integrations,
   limits, SLAs, onboarding, troubleshooting). Loader + tests.
-- [ ] **3. Golden test set.** 60+ cases in `data/golden_set.jsonl`: answerable
+- [x] **3. Golden test set.** 74 cases in `data/golden_set.jsonl`: answerable
   single-doc, multi-doc, and unanswerable (should-refuse) questions, each with
   expected answer, required facts and source doc ids. Schema validation tests.
 - [ ] **4. Model interface + mock backend + baseline agent.** `ModelBackend`

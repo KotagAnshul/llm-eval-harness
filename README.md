@@ -61,9 +61,9 @@ v2 = "answer only from the sources; say you don't know otherwise").
 
 ### Acceptance criteria
 
-- [ ] A golden test set of **at least 60 cases**, each with an id, category,
+- [x] A golden test set of **at least 60 cases**, each with an id, category,
       question, expected answer, required facts and source document ids.
-- [ ] At least **15% of cases are unanswerable** from the knowledge base, so
+- [x] At least **15% of cases are unanswerable** from the knowledge base, so
       hallucination is measured directly.
 - [ ] `python -m evalharness run ...` completes on the mock backend with no
       API key and writes per-case and summary results.
