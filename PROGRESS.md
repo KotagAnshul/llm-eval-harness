@@ -44,3 +44,19 @@ catches the most common golden-set failure, which is a typo or stale answer
 in the test data quietly marking a correct bot as wrong. Phrase matching is
 whole-word and number-aware ("3" does not match "30"; "no" does not match
 "notes") and kept simple on purpose so a failed case is easy to explain.
+
+## 2026-12-03 — Run 1 (cont.): model interface, mock model, prompts, agent
+
+Put every model call behind one small interface (`ModelBackend.complete`)
+that returns the answer text plus latency and token counts, so the harness
+can swap in Anthropic, OpenAI or a local model later without touching the
+evaluation code. The default backend is a deterministic offline *mock*: it
+answers by picking the knowledge-base line that best matches the question's
+keywords. It is not a real model and is never presented as one. It simulates
+the two behaviours the evaluation has to tell apart: when the prompt tells it
+to admit uncertainty it refuses on weak evidence, and when it isn't told
+that, it makes up a confident, specific answer (e.g. an invented price).
+Prompts are versioned data: v1 is a typical first draft ("be helpful"), v2
+is grounded ("answer only from the sources, otherwise say you don't know and
+offer a human"). The agent combines a backend, a prompt version and an
+optional retriever, so "no-RAG vs RAG" and "v1 vs v2" are just configuration.

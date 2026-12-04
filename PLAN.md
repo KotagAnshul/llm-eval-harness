@@ -53,7 +53,7 @@ These choices come from current evaluation practice:
 - [x] **3. Golden test set.** 74 cases in `data/golden_set.jsonl`: answerable
   single-doc, multi-doc, and unanswerable (should-refuse) questions, each with
   expected answer, required facts and source doc ids. Schema validation tests.
-- [ ] **4. Model interface + mock backend + baseline agent.** `ModelBackend`
+- [x] **4. Model interface + mock backend + baseline agent.** `ModelBackend`
   protocol, deterministic `MockBackend`, prompt templates (v1), and a no-RAG
   baseline agent. Latency is measured per call.
 - [ ] **5. Retrieval + RAG agent.** Pure-Python BM25 retriever over the KB,
