@@ -61,7 +61,7 @@ These choices come from current evaluation practice:
 - [x] **6. Scoring metrics.** Accuracy (required-fact coverage), hallucination
   rate (unsupported numbers/claims + answering when it should refuse),
   refusal correctness, latency p50/p95. Unit tests with hand-made examples.
-- [ ] **7. Runner CLI + results storage.** `python -m evalharness run
+- [x] **7. Runner CLI + results storage.** `python -m evalharness run
   --agent rag --prompt v1 --backend mock` writes per-case JSONL and a summary
   JSON/Markdown under `results/`.
 - [ ] **8. Experiment comparison.** Compare two runs: headline deltas,

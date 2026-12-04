@@ -1,0 +1,64 @@
+import json
+
+import pytest
+
+from evalharness.__main__ import build_agent, main
+from evalharness.golden import load_golden
+from evalharness.kb import load_kb
+from evalharness.runner import MOCK_NOTICE, load_run, run_eval, save_run
+from evalharness.scoring import Scorer
+
+
+@pytest.fixture(scope="module")
+def setup():
+    docs = load_kb()
+    return docs, load_golden(kb_ids=set(docs)), Scorer(docs)
+
+
+def test_run_eval_produces_record_per_case(setup):
+    docs, cases, scorer = setup
+    result = run_eval(build_agent("rag", "v2", "mock", 4, docs), cases[:10], scorer)
+    assert result.config.name == "rag-v2-mock"
+    assert result.config.k == 4 and result.config.n_cases == 10
+    assert [r["id"] for r in result.records] == [c.id for c in cases[:10]]
+    first = result.records[0]
+    assert {"answer", "retrieved_docs", "correct", "hallucinated", "latency_s"} <= first.keys()
+    assert result.summary["n_cases"] == 10
+
+
+def test_no_rag_config_has_no_k(setup):
+    docs, cases, scorer = setup
+    result = run_eval(build_agent("no_rag", "v1", "mock", 4, docs), cases[:3], scorer)
+    assert result.config.k is None
+    assert all(r["retrieved_docs"] == [] for r in result.records)
+
+
+def test_runs_are_deterministic_on_mock(setup):
+    docs, cases, scorer = setup
+    a = run_eval(build_agent("rag", "v1", "mock", 4, docs), cases, scorer)
+    b = run_eval(build_agent("rag", "v1", "mock", 4, docs), cases, scorer)
+    assert a.records == b.records and a.summary == b.summary
+
+
+def test_save_and_load_roundtrip(setup, tmp_path):
+    docs, cases, scorer = setup
+    result = run_eval(build_agent("rag", "v2", "mock", 4, docs), cases, scorer, name="t")
+    run_dir = save_run(result, tmp_path)
+    assert {p.name for p in run_dir.iterdir()} == {"config.json", "cases.jsonl", "summary.json", "summary.md"}
+    loaded = load_run(run_dir)
+    assert loaded.records == result.records
+    assert loaded.summary == json.loads(json.dumps(result.summary))
+    md = (run_dir / "summary.md").read_text()
+    assert MOCK_NOTICE in md and "| Accuracy (answerable cases) |" in md and "## Failures" in md
+
+
+def test_cli_run(tmp_path, capsys):
+    assert main(["run", "--agent", "no_rag", "--prompt", "v2", "--out", str(tmp_path), "--limit", "5"]) == 0
+    out = capsys.readouterr().out
+    assert "no_rag-v2-mock: accuracy" in out
+    assert (tmp_path / "no_rag-v2-mock" / "summary.json").exists()
+
+
+def test_cli_rejects_unknown_backend(tmp_path):
+    with pytest.raises(ValueError, match="unknown backend"):
+        main(["run", "--backend", "nope", "--out", str(tmp_path)])

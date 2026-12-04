@@ -65,7 +65,7 @@ v2 = "answer only from the sources; say you don't know otherwise").
       question, expected answer, required facts and source document ids.
 - [x] At least **15% of cases are unanswerable** from the knowledge base, so
       hallucination is measured directly.
-- [ ] `python -m evalharness run ...` completes on the mock backend with no
+- [x] `python -m evalharness run ...` completes on the mock backend with no
       API key and writes per-case and summary results.
 - [ ] The summary reports accuracy, hallucination rate, refusal correctness,
       retrieval recall@k, and latency p50/p95, with confidence intervals.
@@ -100,8 +100,17 @@ quality.
 
 ```bash
 python -m pip install -e ".[dev]"
-pytest
+pytest                                   # 70 offline tests, no API key needed
+
+# Evaluate one configuration (defaults: --agent rag --prompt v2 --backend mock)
+python -m evalharness run --agent no_rag --prompt v1
+python -m evalharness run --agent rag --prompt v2 --k 4
 ```
+
+Each run writes `results/<agent>-<prompt>-<backend>/` with `summary.md` (a
+readable scorecard plus every failed case and why it failed), `summary.json`,
+`cases.jsonl` (every question, answer and retrieved document) and
+`config.json`.
 
 ## 8. Project layout
 

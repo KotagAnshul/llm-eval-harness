@@ -93,3 +93,20 @@ p50/p95 and per-category breakdowns. A first dry run on the mock backend
 (simulated model, not a real one) already shows the trade-off the project is
 about: retrieval lifts accuracy from about 3% to about 84%, and the grounded
 v2 prompt roughly halves hallucinations while adding a few false refusals.
+
+## 2026-12-03 — Run 1 (cont.): runner CLI and saved results
+
+Added `python -m evalharness run`, which evaluates one configuration on the
+golden set and saves a results folder: a human-readable `summary.md`
+scorecard that lists every failed case with the reason it failed, plus
+machine-readable `summary.json`, per-case `cases.jsonl` (question, answer,
+retrieved documents, score details) and `config.json`, which records exactly
+what was run. Mock-backend reports carry a banner saying the numbers come
+from a simulated model. Reading the first failure list already turned up two
+real lessons. First, facts stored in Markdown *tables* retrieve poorly, since
+the assistant pulls out the table header instead of the row that matters,
+which is a well-known RAG chunking pitfall. Second, the rule-based scorer has
+false negatives: "Free plan users need an internet connection" is a correct
+"no" but contains none of the negation words the scorer looks for. Both are
+logged for the failure analysis (milestone 9) and judge calibration
+(milestone 12) instead of being quietly fixed by tuning the test set.
