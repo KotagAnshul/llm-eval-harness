@@ -69,7 +69,7 @@ These choices come from current evaluation practice:
   four-way grid: {no-RAG, RAG} x {prompt v1, prompt v2}.
 - [x] **9. Retrieval metrics.** recall@k and MRR against gold source docs;
   separate "retrieval miss" from "generation miss" in failure analysis.
-- [ ] **10. Statistical rigor.** Bootstrap confidence intervals on every
+- [x] **10. Statistical rigor.** Bootstrap confidence intervals on every
   headline metric and a paired test for run-vs-run comparisons.
 - [ ] **11. Real-model backends.** Anthropic and OpenAI backends (keys from env
   vars only, skipped cleanly when absent), token and cost tracking, retries.

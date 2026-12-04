@@ -67,7 +67,7 @@ v2 = "answer only from the sources; say you don't know otherwise").
       hallucination is measured directly.
 - [x] `python -m evalharness run ...` completes on the mock backend with no
       API key and writes per-case and summary results.
-- [ ] The summary reports accuracy, hallucination rate, refusal correctness,
+- [x] The summary reports accuracy, hallucination rate, refusal correctness,
       retrieval recall@k, and latency p50/p95, with confidence intervals.
 - [x] A comparison command lists per-case regressions and fixes between two
       runs, plus per-category deltas.
@@ -85,6 +85,8 @@ v2 = "answer only from the sources; say you don't know otherwise").
 | **Refusal correctness** | Does it say "I don't know" at the right times? | On unanswerable cases: did it decline? On answerable cases: did it avoid declining? |
 | **Retrieval recall@k** | Did search find the right document(s)? | Share of each answerable case's gold source docs found in the top-k retrieved passages, averaged (also reported: hit@k and MRR, the average of 1 / rank of the first correct doc) |
 | **Failure stage** | Why did a wrong answer happen? | *Retrieval miss*: a gold doc wasn't retrieved. *Generation miss*: it was, but the answer was still wrong or a refusal. *Should have refused*: answered an unanswerable question |
+| **95% interval** | How sure can we be of this number with only ~60-70 cases? | Wilson score interval for rates; bootstrap (2,000 resamples) for median latency |
+| **Is a change real?** | Did B actually beat A, or did a few cases flip by chance? | Paired test on the same cases: exact McNemar p-value from the cases where the runs disagree, plus a paired bootstrap interval on the change. "Real" means p < 0.05 |
 | **Latency p50 / p95** | How long does a typical / slow answer take? | Median and 95th-percentile wall-clock time per case |
 
 Rule-based scoring is the primary signal. An optional LLM-as-judge scorer is
@@ -102,12 +104,24 @@ biases (favoring longer answers, the first option shown, or their own outputs).
 74 golden cases (52 single-document, 9 multi-document, 13 unanswerable);
 RAG retrieves the top 4 passages. Reproduce with `python -m evalharness grid`.
 
+Each rate is shown with its 95% interval in brackets.
+
 | Configuration | Accuracy | Hallucination rate | Refusal correctness | False refusals | Retrieval recall@4 | Latency p50 / p95 |
 |---|---|---|---|---|---|---|
-| No retrieval, prompt v1 | 3.3% | 74.3% | 82.4% | 0.0% | n/a | 0.61s / 0.61s |
-| No retrieval, prompt v2 | 0.0% | 0.0% | 17.6% | 100.0% | n/a | 0.86s / 0.86s |
-| RAG, prompt v1 | 83.6% | 17.6% | 82.4% | 0.0% | 98.6% | 1.52s / 2.06s |
-| **RAG, prompt v2** | **82.0%** | **9.5%** | **83.8%** | 8.2% | 98.6% | 1.54s / 2.09s |
+| No retrieval, prompt v1 | 3.3% [1-11] | 74.3% [63-83] | 82.4% [72-89] | 0.0% [0-6] | n/a | 0.61s / 0.61s |
+| No retrieval, prompt v2 | 0.0% [0-6] | 0.0% [0-5] | 17.6% [11-28] | 100.0% [94-100] | n/a | 0.86s / 0.86s |
+| RAG, prompt v1 | 83.6% [72-91] | 17.6% [11-28] | 82.4% [72-89] | 0.0% [0-6] | 98.6% | 1.52s / 2.06s |
+| **RAG, prompt v2** | **82.0% [71-90]** | **9.5% [5-18]** | **83.8% [74-90]** | 8.2% [4-18] | 98.6% | 1.54s / 2.09s |
+
+**Is each change real?** (paired test on the same 74 cases)
+
+| Change | Metric | Moved | Cases that flipped (worse / better) | p-value | Verdict |
+|---|---|---|---|---|---|
+| Add retrieval (v1) | Accuracy | +80.3 pts | 0 / 49 | <0.001 | real improvement |
+| Add retrieval (v1) | Hallucination | -56.8 pts | 0 / 42 | <0.001 | real improvement |
+| Prompt v1 → v2 (RAG) | Hallucination | -8.1 pts | 0 / 6 | 0.031 | real improvement |
+| Prompt v1 → v2 (RAG) | False refusals | +8.2 pts | 5 / 0 | 0.062 | could be noise |
+| Prompt v1 → v2 (RAG) | Accuracy | -1.6 pts | 1 / 0 | 1.000 | could be noise |
 
 **What the grid shows**
 
@@ -119,6 +133,12 @@ RAG retrieves the top 4 passages. Reproduce with `python -m evalharness grid`.
   unanswerable questions, but it also starts refusing some answerable ones
   (8.2% false refusals) and loses one previously correct answer. A PM has to
   decide whether "I don't know" or a wrong answer is worse for customers.
+- **Only some of those movements are statistically real.** The hallucination
+  drop holds up (6 cases fixed, none broken, p = 0.03). The rise in false
+  refusals (5 cases) is suggestive but not yet distinguishable from chance
+  (p = 0.06), and the 1.6-point accuracy dip is one case. With 61 answerable
+  questions, accuracy is only known to within about ±10 points, so a 2-3
+  point "win" on this test set should never be announced as one.
 - **Multi-document questions are the weak spot** (22% correct in both RAG
   configurations): they need two facts combined or a calculation.
 - **Search is not the bottleneck; answering is.** Retrieval finds the right
@@ -165,3 +185,14 @@ results/           saved evaluation runs
 ## 9. Lessons learned
 
 _Written as the project progresses; final version in milestone 15._
+
+- **Overlapping error bars do not mean "no difference".** RAG v1 and v2 have
+  overlapping hallucination intervals (11-28% vs 5-18%), yet the paired test
+  says v2 is genuinely better: both runs answer the *same* questions, and v2
+  fixed 6 and broke none. Comparing two runs case by case is far more
+  sensitive than comparing two averages.
+- **Pick the statistic for the situation.** A bootstrap interval collapses to
+  [0%, 0%] when nothing happened ("0 false refusals"), which wrongly implies
+  certainty; the Wilson interval says the true rate could still be up to ~6%.
+  And with only 5 disagreeing cases, a bootstrap interval excluded zero while
+  the exact test did not, so verdicts follow the exact test.

@@ -141,3 +141,25 @@ for 98.6% of answerable questions, and 9 of the 11 answerable RAG v2 failures
 are generation misses. Improving retrieval would barely move the score;
 better answer synthesis would. The run scorecards, grid report and README
 now show these numbers, and two more spec acceptance criteria are checked off.
+
+## 2026-12-04 — Run 2: confidence intervals and "is this change real?"
+
+Added error bars and a significance test, because with 61 answerable
+questions one case is worth 1.6 accuracy points and small movements are often
+noise. Every rate in a run scorecard now carries a 95% Wilson interval (a
+plain bootstrap was the plan, but it reports [0%, 0%] whenever nothing
+happened, which wrongly implies certainty; Wilson still says a "0 of 61"
+rate could really be up to ~6%). Median latency gets a bootstrap interval.
+The bigger change is in `compare`: because both runs answer the same
+questions, it now runs a *paired* test (exact McNemar, using only the cases
+where the runs disagree) and prints a plain verdict per metric: real
+improvement, real regression, could be noise, or no change. On the mock
+results this sharpened the story. The grounded v2 prompt's hallucination drop
+is real (6 fixed, 0 broken, p = 0.03) even though the two runs' error bars
+overlap, while its rise in false refusals (5 cases, p = 0.06) is not yet
+distinguishable from chance. A practical lesson came out of the work too:
+with only 5 disagreeing cases the bootstrap interval excluded zero while the
+exact test did not, so verdicts follow the exact test. The README results
+table, a new "is each change real?" table, metric definitions and lessons
+learned are updated, and the confidence-interval acceptance criterion is
+checked off.
