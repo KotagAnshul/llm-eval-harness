@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Evaluation harness for a small LLM support assistant: accuracy, hallucination rate, latency."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["pandas>=2.0"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
@@ -17,6 +17,9 @@ openai = ["openai>=1.0"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+evalharness = ["sql/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
