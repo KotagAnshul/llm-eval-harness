@@ -73,12 +73,28 @@ These choices come from current evaluation practice:
   headline metric and a paired test for run-vs-run comparisons.
 - [x] **11. Real-model backends.** Anthropic and OpenAI backends (keys from env
   vars only, skipped cleanly when absent), token and cost tracking, retries.
-- [ ] **12. LLM-as-judge (optional scorer).** Judge prompt with a rubric,
+- [ ] **12. SQL results store.** Save every eval run and every per-case
+  result into a local SQLite database (`results/evals.sqlite`, no server).
+  Named SQL queries (scorecard, per-category, failure stages, case flips
+  between runs, hardest cases, run history) live in `.sql` files; pandas
+  loads them into tables. Tests check that SQL reproduces the Python
+  scorer's headline numbers exactly.
+- [ ] **13. LLM-as-judge (optional scorer).** Judge prompt with a rubric,
   mitigations for known biases, and an agreement check against the
-  deterministic scorer on the golden set.
-- [ ] **13. Results report.** Generate a Markdown report (and simple chart)
-  from saved runs; publish the results tables into the README.
-- [ ] **14. CI.** GitHub Actions workflow running lint + tests + a mock eval
+  deterministic scorer on the golden set. Judge verdicts are stored in the
+  SQL database next to the rule-based scores.
+- [ ] **14. Results report from SQL.** Generate the Markdown results report
+  and charts (Plotly / matplotlib) from SQL queries via pandas; publish the
+  results tables into the README.
+- [ ] **15. Streamlit dashboard.** A Python dashboard on top of the same SQL
+  queries: scorecard per configuration, run-vs-run comparison with the
+  paired test, per-category drill-down and a case browser.
+- [ ] **16. CI.** GitHub Actions workflow running lint + tests + a mock eval
   on every push, failing if accuracy drops below a threshold.
-- [ ] **15. Lessons learned + final polish.** Verify every acceptance
+- [ ] **17. Lessons learned + final polish.** Verify every acceptance
   criterion in the README spec, write lessons learned, tidy docs.
+
+_Plan revised 2026-12-05 to match the project's stack: results live in a
+SQL database queried with SQL, analysis is pandas, and the results view is a
+Python (Streamlit) dashboard. Milestones 12, 14 and 15 were added or
+reshaped for this; nothing already done changed._
