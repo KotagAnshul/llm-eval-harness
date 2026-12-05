@@ -58,6 +58,9 @@ v2 = "answer only from the sources; say you don't know otherwise").
    so tests are fast, free and deterministic in CI.
 5. *As an engineer*, I can plug in a real model (Anthropic, OpenAI, local) by
    setting an environment variable, without changing evaluation code.
+6. *As an analyst*, I can answer new questions about past runs ("which cases
+   fail everywhere?", "what changed since last week?") with a SQL query,
+   without writing new Python.
 
 ### Acceptance criteria
 
@@ -74,6 +77,9 @@ v2 = "answer only from the sources; say you don't know otherwise").
 - [x] Results for the {no-RAG, RAG} x {prompt v1, v2} grid appear in this
       README, labelled with the backend that produced them.
 - [x] No secrets in the repository; real-model keys come only from env vars.
+- [x] Every run and every per-case result is stored in a SQL database, and
+  the SQL queries reproduce the Python scorer's headline numbers exactly
+  (checked by tests).
 - [ ] CI runs the tests and a mock evaluation on every push.
 
 ## 5. Metric definitions
@@ -193,10 +199,51 @@ readable scorecard plus every failed case and why it failed), `summary.json`,
 `cases.jsonl` (every question, answer and retrieved document) and
 `config.json`.
 
+### Results database (SQL)
+
+Every run is also saved into a local SQLite database, `results/evals.sqlite`
+(SQLite ships with Python; no server). Two tables:
+
+| Table | One row per | Holds |
+|---|---|---|
+| `runs` | evaluation run | configuration (agent, prompt, backend, model, k), timestamp, latency percentiles, cost |
+| `case_results` | run x golden case | question, answer, expected answer, correct / hallucinated / refused flags, fact coverage, latency, tokens, retrieval hit and recall, failure stage |
+
+A `latest_runs` view keeps the newest run of each configuration, while
+`runs` keeps full history so drift over time is visible. The questions a PM
+actually asks are named SQL files in
+[`src/evalharness/sql/`](src/evalharness/sql/), loaded into pandas
+DataFrames for reports:
+
+| Query | Answers |
+|---|---|
+| `scorecard` | Headline metrics per configuration, computed from the case rows |
+| `by_category` | Accuracy and hallucination by question type |
+| `failure_stages` | Are wrong answers retrieval misses, generation misses or failures to refuse? |
+| `case_flips` | Which cases did a change fix or break? (`run_a`, `run_b`) |
+| `hardest_cases` | Which questions fail in the most configurations? |
+| `run_history` | Every run over time, to spot drift |
+
+```bash
+python -m evalharness db import results            # load the committed runs (safe to repeat)
+python -m evalharness query scorecard
+python -m evalharness query case_flips --param run_a=rag-v1-mock --param run_b=rag-v2-mock
+python -m evalharness query hardest_cases --csv > hardest.csv
+sqlite3 results/evals.sqlite < src/evalharness/sql/by_category.sql   # or plain sqlite3
+```
+
+The database file is not committed (it is rebuilt from the run folders with
+`db import`). Tests load the full mock grid into SQLite and check that every
+SQL number (accuracy, hallucination rate, per-category scores, failure
+stages, fixed/broken cases) matches the Python scorer exactly, so a report
+built on either source tells the same story.
+
 ## 8. Project layout
 
 ```
-src/evalharness/   harness code (models, agents, retrieval, scoring, runner)
+src/evalharness/   harness code (models, agents, retrieval, scoring, runner,
+                   SQLite store, pandas analysis)
+src/evalharness/sql/  schema and named SQL queries over the results database
 data/kb/           fictional Quillbase knowledge base (Markdown)
 data/              golden test set (JSONL)
 tests/             unit tests (run offline)
@@ -205,7 +252,7 @@ results/           saved evaluation runs
 
 ## 9. Lessons learned
 
-_Written as the project progresses; final version in milestone 15._
+_Written as the project progresses; final version in milestone 17._
 
 - **Overlapping error bars do not mean "no difference".** RAG v1 and v2 have
   overlapping hallucination intervals (11-28% vs 5-18%), yet the paired test

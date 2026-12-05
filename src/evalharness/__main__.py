@@ -6,8 +6,8 @@
     python -m evalharness db import results        # load saved runs into SQLite
     python -m evalharness query scorecard          # run a named SQL query
 
-Every run is also saved to the SQLite database results/evals.sqlite
-(--db to change it), which the SQL queries in src/evalharness/sql/ read.
+Every run is also saved to the SQLite database <out>/evals.sqlite, i.e.
+results/evals.sqlite by default (--db to change it), which the SQL queries in src/evalharness/sql/ read.
 
 Real models: --backend anthropic (ANTHROPIC_API_KEY), --backend openai
 (OPENAI_API_KEY) or --backend local (an OpenAI-compatible server such as
@@ -48,13 +48,14 @@ def cmd_run(args: argparse.Namespace) -> int:
     agent = build_agent(args.agent, args.prompt, args.backend, args.k, docs, args.model)
     result = run_eval(agent, cases, Scorer(docs), name=args.name)
     run_dir = save_run(result, args.out)
-    with store.opened(args.db) as db:
+    db_path = args.db or Path(args.out) / "evals.sqlite"
+    with store.opened(db_path) as db:
         run_id = store.save_run_to_db(db, result)
     s = result.summary
     print(f"{result.config.name}: accuracy {s['accuracy']:.1%}, hallucination "
           f"{s['hallucination_rate']:.1%}, refusal correctness {s['refusal_correctness']:.1%}, "
           f"latency p50 {s['latency_p50_s']:.2f}s / p95 {s['latency_p95_s']:.2f}s")
-    print(f"saved to {run_dir} and {args.db} (run_id {run_id})")
+    print(f"saved to {run_dir} and {db_path} (run_id {run_id})")
     return 0
 
 
@@ -124,13 +125,15 @@ def run_grid(backend: str, k: int, out: Path | str, model: str | None = None,
 
 
 def cmd_grid(args: argparse.Namespace) -> int:
-    report = run_grid(args.backend, args.k, args.out, args.model, db_path=args.db)
+    report = run_grid(args.backend, args.k, args.out, args.model,
+                      db_path=args.db or Path(args.out) / "evals.sqlite")
     print(report.split("\n# ", 1)[0])
     print(f"full report: {Path(args.out) / f'grid-{args.backend}.md'}")
     return 0
 
 
 def cmd_db_import(args: argparse.Namespace) -> int:
+    args.db = args.db or Path(args.results_dir) / "evals.sqlite"
     with store.opened(args.db) as db:
         names = store.import_results_dir(db, args.results_dir)
         n_runs = db.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
@@ -166,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--name", help="run folder name (default: <agent>-<prompt>-<backend>)")
     run.add_argument("--out", default="results", help="results directory")
     run.add_argument("--limit", type=int, help="only run the first N cases (smoke tests)")
-    run.add_argument("--db", default=str(store.DEFAULT_DB), help="SQLite results database")
+    run.add_argument("--db", help="SQLite results database (default: <out>/evals.sqlite)")
     run.set_defaults(func=cmd_run)
 
     cmp_ = sub.add_parser("compare", help="compare two saved runs case by case")
@@ -179,14 +182,14 @@ def main(argv: list[str] | None = None) -> int:
     grid.add_argument("--model")
     grid.add_argument("--k", type=int, default=4)
     grid.add_argument("--out", default="results")
-    grid.add_argument("--db", default=str(store.DEFAULT_DB), help="SQLite results database")
+    grid.add_argument("--db", help="SQLite results database (default: <out>/evals.sqlite)")
     grid.set_defaults(func=cmd_grid)
 
     dbp = sub.add_parser("db", help="manage the SQLite results database")
     dbsub = dbp.add_subparsers(dest="db_command", required=True)
     imp = dbsub.add_parser("import", help="load saved run folders into the database")
     imp.add_argument("results_dir", nargs="?", default="results")
-    imp.add_argument("--db", default=str(store.DEFAULT_DB))
+    imp.add_argument("--db", help="default: <results_dir>/evals.sqlite")
     imp.set_defaults(func=cmd_db_import)
 
     q = sub.add_parser("query", help="run a named SQL query: " + ", ".join(store.named_queries()))

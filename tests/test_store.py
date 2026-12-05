@@ -175,3 +175,10 @@ def test_foreign_keys_enforced():
         conn.execute("INSERT INTO case_results (run_id, case_id, category, question, answer, "
                      "expected_answer, should_refuse, refused, correct, hallucinated, "
                      "fact_coverage, latency_s) VALUES (999, 'x', 'c', 'q', 'a', 'e', 0, 0, 0, 0, 0, 0)")
+
+
+def test_database_defaults_to_out_dir(tmp_path):
+    """A run with a custom --out must not write into the repo's results/ database."""
+    assert main(["run", "--limit", "2", "--out", str(tmp_path)]) == 0
+    with store.opened(tmp_path / "evals.sqlite") as conn:
+        assert conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 1
