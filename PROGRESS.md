@@ -184,3 +184,29 @@ change, so an unknown model reports "unknown" rather than a guessed number.
 No API key was available in this automated session, so published results
 are still from the mock backend and say so; one live-API test runs
 automatically whenever a key is present.
+
+## 2026-12-05 — Run 3: SQL results store
+
+Moved the results into a SQL database, to match how analytics work is
+usually done (SQL for the data, pandas for shaping it). First, the remaining
+plan was revised: results now live in SQLite, the report will be built from
+SQL queries, and the results view will be a Streamlit dashboard rather than
+static files only. Every run is now saved to `results/evals.sqlite` in two
+tables, `runs` (one row per run: configuration, time, latency, cost) and
+`case_results` (one row per run per test question: answer, correct,
+hallucinated, refused, retrieval and failure stage), with a `latest_runs`
+view so reports use the newest run while history is kept to spot drift. The
+analysis questions are plain named `.sql` files anyone can read
+(scorecard, by category, failure stages, case flips between two runs,
+hardest cases, run history), run via `python -m evalharness query <name>`
+and loaded into pandas DataFrames. The key design choice is trust: tests
+load the full four-configuration grid into SQLite and assert that every SQL
+number matches the Python scorer exactly, so the upcoming dashboard and the
+existing scorecards can never disagree. The first cross-run query already
+paid off: 10 questions fail in all four configurations, 7 of them
+multi-document, which says the next fix should target combining facts
+across documents rather than more prompt wording. A small bug was caught on
+the way: test runs were writing into the repo's database, so the database
+now defaults to living next to the run folders. Results are still from the
+offline mock backend (no API key in this automated session).
+

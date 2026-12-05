@@ -73,7 +73,7 @@ These choices come from current evaluation practice:
   headline metric and a paired test for run-vs-run comparisons.
 - [x] **11. Real-model backends.** Anthropic and OpenAI backends (keys from env
   vars only, skipped cleanly when absent), token and cost tracking, retries.
-- [ ] **12. SQL results store.** Save every eval run and every per-case
+- [x] **12. SQL results store.** Save every eval run and every per-case
   result into a local SQLite database (`results/evals.sqlite`, no server).
   Named SQL queries (scorecard, per-category, failure stages, case flips
   between runs, hardest cases, run history) live in `.sql` files; pandas

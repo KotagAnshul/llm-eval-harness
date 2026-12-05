@@ -264,3 +264,15 @@ _Written as the project progresses; final version in milestone 17._
   certainty; the Wilson interval says the true rate could still be up to ~6%.
   And with only 5 disagreeing cases, a bootstrap interval excluded zero while
   the exact test did not, so verdicts follow the exact test.
+- **Ask the data a different question and a different story appears.** The
+  grid report compares configurations two at a time. One SQL query across
+  all four (`hardest_cases`) showed that 10 questions fail in *every*
+  configuration, 7 of them multi-document questions ("which plan has both
+  X and Y, and what does it cost?"). Neither retrieval nor the grounded
+  prompt moves them, so the next improvement should target combining
+  facts across documents, not another prompt tweak. (Mock backend results;
+  a real model may do better on these.)
+- **Keep two sources of truth honest.** Metrics are computed in Python for
+  the scorecards and in SQL for analysis. A test asserts they agree to the
+  fourth decimal on every run, so a report never depends on which one was
+  used.
