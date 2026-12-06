@@ -83,7 +83,7 @@ These choices come from current evaluation practice:
   mitigations for known biases, and an agreement check against the
   deterministic scorer on the golden set. Judge verdicts are stored in the
   SQL database next to the rule-based scores.
-- [ ] **14. Results report from SQL.** Generate the Markdown results report
+- [x] **14. Results report from SQL.** Generate the Markdown results report
   and charts (Plotly / matplotlib) from SQL queries via pandas; publish the
   results tables into the README.
 - [ ] **15. Streamlit dashboard.** A Python dashboard on top of the same SQL

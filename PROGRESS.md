@@ -236,3 +236,23 @@ answers that leave out secondary details. Those findings became concrete
 fixes in the final milestone. As before, no API key was available, so the
 judge numbers come from a deterministic mock judge and are labelled as such;
 `--backend anthropic` runs a real judge.
+
+## 2026-12-06 — Run 4 (cont.): results report generated from SQL
+
+Built the reporting layer the way an analytics team would: SQL for the
+numbers, pandas for shaping, a chart library for pictures. A new SQL query
+returns the raw "k out of n" counts behind each headline rate (an error bar
+needs the counts, not just the percentage), pandas attaches the 95%
+intervals and turns everything into tables, and matplotlib draws two
+charts: accuracy and hallucination per configuration with their error bars,
+and results by question type. `python -m evalharness report` writes them to
+`results/report.md` and `results/charts/`, together with where wrong
+answers come from, the questions that fail in every configuration, and the
+judge agreement table. The README's results tables are no longer typed by
+hand: they sit between marker comments and `report --update-readme` refreshes
+only those blocks, so the README can never drift from the data. Tests check
+that the SQL-based intervals match the Python scorer's to four decimals and
+that the README update leaves everything outside the markers untouched.
+Regenerating changed no numbers, which is the point: the hand-copied tables
+were right, and now they will stay right. Results are still from the mock
+backend.

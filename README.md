@@ -129,14 +129,31 @@ their own outputs), so the judge is built to be audited rather than trusted:
 74 golden cases (52 single-document, 9 multi-document, 13 unanswerable);
 RAG retrieves the top 4 passages. Reproduce with `python -m evalharness grid`.
 
-Each rate is shown with its 95% interval in brackets.
+Each rate is shown with its 95% interval in brackets. The tables between
+`report` markers are generated from the SQL results database by
+`python -m evalharness report --update-readme README.md`, never typed by hand.
 
+<!-- report:headline -->
 | Configuration | Accuracy | Hallucination rate | Refusal correctness | False refusals | Retrieval recall@4 | Latency p50 / p95 |
 |---|---|---|---|---|---|---|
 | No retrieval, prompt v1 | 3.3% [1-11] | 74.3% [63-83] | 82.4% [72-89] | 0.0% [0-6] | n/a | 0.61s / 0.61s |
 | No retrieval, prompt v2 | 0.0% [0-6] | 0.0% [0-5] | 17.6% [11-28] | 100.0% [94-100] | n/a | 0.86s / 0.86s |
 | RAG, prompt v1 | 83.6% [72-91] | 17.6% [11-28] | 82.4% [72-89] | 0.0% [0-6] | 98.6% | 1.52s / 2.06s |
-| **RAG, prompt v2** | **82.0% [71-90]** | **9.5% [5-18]** | **83.8% [74-90]** | 8.2% [4-18] | 98.6% | 1.54s / 2.09s |
+| RAG, prompt v2 | 82.0% [71-90] | 9.5% [5-18] | 83.8% [74-90] | 8.2% [4-18] | 98.6% | 1.54s / 2.09s |
+<!-- /report:headline -->
+
+![Accuracy and hallucination by configuration, with 95% intervals](results/charts/headline.png)
+
+**By question type** (share handled correctly; for unanswerable questions, correctly means it declined):
+
+<!-- report:categories -->
+| Configuration | Single-document | Multi-document | Unanswerable (refused) |
+|---|---|---|---|
+| No retrieval, prompt v1 | 4% | 0% | 0% |
+| No retrieval, prompt v2 | 0% | 0% | 100% |
+| RAG, prompt v1 | 94% | 22% | 0% |
+| RAG, prompt v2 | 92% | 22% | 46% |
+<!-- /report:categories -->
 
 **Is each change real?** (paired test on the same 74 cases)
 
@@ -212,6 +229,7 @@ whole knowledge base; tighten yes/no facts such as "no"), which is how a
 judge earns its keep.
 
 Full case-by-case comparisons: [`results/grid-mock.md`](results/grid-mock.md).
+All tables and charts in one place: [`results/report.md`](results/report.md).
 Each run's scorecard and failure list: `results/<run>/summary.md`.
 
 ## 7. How to run
@@ -236,6 +254,13 @@ python -m evalharness judge results/rag-v2-mock --backend anthropic --model clau
 Use a different (ideally stronger) model as the judge than the one under
 test. Each case costs two judge calls (both presentation orders); pass
 `--no-swap` to halve that. The judge writes `results/judge-<backend>.md`.
+
+Build the results report (Markdown tables and charts, all from SQL) and
+refresh the generated tables in this README:
+
+```bash
+python -m evalharness report --update-readme README.md   # writes results/report.md and results/charts/
+```
 
 **Real models.** Keys are read from environment variables only, never from
 files in the repo, and are never written into results:
@@ -285,6 +310,7 @@ DataFrames for reports:
 | `case_flips` | Which cases did a change fix or break? (`run_a`, `run_b`) |
 | `hardest_cases` | Which questions fail in the most configurations? |
 | `run_history` | Every run over time, to spot drift |
+| `headline_counts` | The k-out-of-n counts behind each headline rate, so the report can add 95% intervals |
 | `judge_agreement` | How often does the LLM judge agree with the rules, per configuration? |
 | `judge_disagreements` | The human spot-check queue: every case where they disagree |
 | `judge_cases` | Rule and judge labels side by side (input to the kappa calculation) |
@@ -312,7 +338,7 @@ src/evalharness/sql/  schema and named SQL queries over the results database
 data/kb/           fictional Quillbase knowledge base (Markdown)
 data/              golden test set (JSONL)
 tests/             unit tests (run offline)
-results/           saved evaluation runs
+results/           saved evaluation runs, report.md and charts/ (generated)
 ```
 
 ## 9. Lessons learned
