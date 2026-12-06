@@ -52,3 +52,27 @@ CREATE VIEW IF NOT EXISTS latest_runs AS
 SELECT r.*
 FROM runs r
 WHERE r.run_id = (SELECT MAX(r2.run_id) FROM runs r2 WHERE r2.name = r.name);
+
+-- Optional LLM-as-judge verdicts, one row per (run, case, judge model, judge
+-- prompt version), stored next to the rule-based scores so the two can be
+-- compared with a join. Flags are NULL when the judge output was unusable.
+CREATE TABLE IF NOT EXISTS judge_results (
+    run_id         INTEGER NOT NULL REFERENCES runs(run_id) ON DELETE CASCADE,
+    case_id        TEXT NOT NULL,
+    judge_backend  TEXT NOT NULL,         -- mock | anthropic | openai | local
+    judge_model    TEXT NOT NULL,
+    judge_prompt   TEXT NOT NULL,         -- judge prompt version, e.g. judge-v1
+    refused        INTEGER,
+    correct        INTEGER,
+    hallucinated   INTEGER,
+    consistent     INTEGER,               -- same verdict with reference before/after answer
+    reasoning      TEXT,
+    error          TEXT,                  -- set when the judge reply could not be parsed
+    n_calls        INTEGER NOT NULL,
+    latency_s      REAL,
+    input_tokens   INTEGER,
+    output_tokens  INTEGER,
+    judged_at      TEXT NOT NULL,
+    PRIMARY KEY (run_id, case_id, judge_model, judge_prompt),
+    FOREIGN KEY (run_id, case_id) REFERENCES case_results(run_id, case_id) ON DELETE CASCADE
+);

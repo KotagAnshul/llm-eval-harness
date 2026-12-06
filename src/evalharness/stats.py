@@ -122,3 +122,25 @@ def paired_compare(metric: str, a: Sequence[bool], b: Sequence[bool],
     ci = bootstrap_ci(diffs, lambda xs: sum(xs) / len(xs), n_resamples=n_resamples, seed=seed)
     return PairedResult(metric, n, sum(map(bool, a)) / n, sum(map(bool, b)) / n,
                         sum(diffs) / n, ci, a_only, b_only, mcnemar_exact(a_only, b_only))
+
+
+def cohen_kappa(a: Sequence[bool], b: Sequence[bool]) -> float:
+    """Cohen's kappa for two raters giving yes/no labels to the same items.
+
+    Raw agreement flatters a judge when one label dominates: if 85% of
+    answers are correct, a judge that always says "correct" agrees 85% of
+    the time while knowing nothing. Kappa subtracts the agreement expected by
+    chance: 1 = perfect, 0 = no better than chance. Rough reading: above 0.8
+    strong, 0.6-0.8 substantial, 0.4-0.6 moderate, below 0.4 weak.
+    """
+    if len(a) != len(b):
+        raise ValueError("kappa needs the same items rated by both raters")
+    n = len(a)
+    if n == 0:
+        return float("nan")
+    observed = sum(bool(x) == bool(y) for x, y in zip(a, b)) / n
+    pa, pb = sum(map(bool, a)) / n, sum(map(bool, b)) / n
+    expected = pa * pb + (1 - pa) * (1 - pb)
+    if expected == 1.0:  # both raters gave one label to everything
+        return 1.0 if observed == 1.0 else 0.0
+    return (observed - expected) / (1 - expected)

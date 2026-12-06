@@ -5,6 +5,7 @@
     python -m evalharness grid --backend mock      # all 4 configs + grid.md
     python -m evalharness db import results        # load saved runs into SQLite
     python -m evalharness query scorecard          # run a named SQL query
+    python -m evalharness judge results/rag-v2-mock --backend mock   # optional LLM judge
 
 Every run is also saved to the SQLite database <out>/evals.sqlite, i.e.
 results/evals.sqlite by default (--db to change it), which the SQL queries in src/evalharness/sql/ read.
@@ -154,6 +155,29 @@ def cmd_query(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_judge(args: argparse.Namespace) -> int:
+    from .judge import agreement_report, get_judge_backend, judge_run, save_judgements
+    docs = load_kb()
+    judge = get_judge_backend(args.backend, args.model)
+    run_dirs = args.run_dirs or sorted(str(p.parent) for p in Path(args.out).glob("*/config.json"))
+    db_path = args.db or Path(args.out) / "evals.sqlite"
+    with store.opened(db_path) as db:
+        for run_dir in run_dirs:
+            result = load_run(run_dir)
+            run_id = store.save_run_to_db(db, result)  # no-op if already stored
+            judged = judge_run(judge, result, docs, swap=not args.no_swap, limit=args.limit)
+            save_judgements(db, run_id, judge, judged)
+            errors = sum(j.error is not None for j in judged)
+            print(f"judged {len(judged)} case(s) of {result.config.name} with "
+                  f"{judge.name}/{judge.model}" + (f" ({errors} unparseable)" if errors else ""))
+        report = agreement_report(db, judge_model=judge.model)
+    report_path = Path(args.out) / f"judge-{judge.name}.md"
+    report_path.write_text(report)
+    print(report.split("\nAccuracy is over", 1)[0])
+    print(f"full report: {report_path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="evalharness", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -199,6 +223,18 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--csv", action="store_true", help="print CSV instead of a Markdown table")
     q.add_argument("--db", default=str(store.DEFAULT_DB))
     q.set_defaults(func=cmd_query)
+
+    jd = sub.add_parser("judge", help="grade saved runs with an LLM judge and compare it to the rules")
+    jd.add_argument("run_dirs", nargs="*", help="run folders (default: every run in --out)")
+    jd.add_argument("--backend", choices=BACKENDS, default="mock",
+                    help="judge backend; ideally a different model from the one under test")
+    jd.add_argument("--model", help="judge model name (default: backend's default)")
+    jd.add_argument("--no-swap", action="store_true",
+                    help="judge each case once instead of in both presentation orders")
+    jd.add_argument("--limit", type=int, help="only judge the first N cases of each run")
+    jd.add_argument("--out", default="results")
+    jd.add_argument("--db", help="SQLite results database (default: <out>/evals.sqlite)")
+    jd.set_defaults(func=cmd_judge)
 
     args = parser.parse_args(argv)
     try:
