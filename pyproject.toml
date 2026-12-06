@@ -11,7 +11,8 @@ requires-python = ">=3.10"
 dependencies = ["pandas>=2.0"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+dev = ["pytest>=7", "matplotlib>=3.7"]
+charts = ["matplotlib>=3.7"]
 anthropic = ["anthropic>=0.30"]
 openai = ["openai>=1.0"]
 

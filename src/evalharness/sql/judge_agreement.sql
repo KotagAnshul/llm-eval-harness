@@ -18,4 +18,4 @@ FROM latest_runs r
 JOIN case_results c  ON c.run_id = r.run_id
 JOIN judge_results j ON j.run_id = c.run_id AND j.case_id = c.case_id
 GROUP BY r.run_id, j.judge_model
-ORDER BY r.agent DESC, r.prompt, j.judge_model;
+ORDER BY r.agent, r.prompt, j.judge_model;

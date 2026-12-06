@@ -6,6 +6,7 @@
     python -m evalharness db import results        # load saved runs into SQLite
     python -m evalharness query scorecard          # run a named SQL query
     python -m evalharness judge results/rag-v2-mock --backend mock   # optional LLM judge
+    python -m evalharness report --update-readme README.md   # report + charts from SQL
 
 Every run is also saved to the SQLite database <out>/evals.sqlite, i.e.
 results/evals.sqlite by default (--db to change it), which the SQL queries in src/evalharness/sql/ read.
@@ -178,6 +179,21 @@ def cmd_judge(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_report(args: argparse.Namespace) -> int:
+    from .report import build_report, charts_available, update_readme
+    db_path = args.db or Path(args.out) / "evals.sqlite"
+    with store.opened(db_path) as db:
+        if not db.execute("SELECT COUNT(*) FROM runs").fetchone()[0]:
+            store.import_results_dir(db, args.out)
+        _, sections = build_report(db, args.out)
+    print(f"wrote {Path(args.out) / 'report.md'}"
+          + (" and charts/" if charts_available() else " (install matplotlib for charts)"))
+    if args.update_readme:
+        names = update_readme(args.update_readme, sections)
+        print(f"updated {args.update_readme} blocks: {', '.join(names) or 'none found'}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="evalharness", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -235,6 +251,13 @@ def main(argv: list[str] | None = None) -> int:
     jd.add_argument("--out", default="results")
     jd.add_argument("--db", help="SQLite results database (default: <out>/evals.sqlite)")
     jd.set_defaults(func=cmd_judge)
+
+    rp = sub.add_parser("report", help="build results/report.md and charts from the SQL database")
+    rp.add_argument("--out", default="results")
+    rp.add_argument("--db", help="SQLite results database (default: <out>/evals.sqlite)")
+    rp.add_argument("--update-readme", metavar="README",
+                    help="also refresh the <!-- report:NAME --> blocks in this file")
+    rp.set_defaults(func=cmd_report)
 
     args = parser.parse_args(argv)
     try:
