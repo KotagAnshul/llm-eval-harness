@@ -16,7 +16,8 @@ The hallucination check is intentionally conservative: it only flags claims
 it can *prove* are unsupported (unknown numbers or plan names, answering an
 unanswerable question). A wrong claim built entirely from real KB vocabulary
 ("Slack works on all plans" when it doesn't) slips through and shows up as an
-accuracy miss instead. The optional LLM judge (milestone 13) targets that gap.
+accuracy miss instead. The optional LLM judge (``judge.py``) targets that gap,
+and its disagreements with these rules are listed for human review.
 """
 
 from __future__ import annotations

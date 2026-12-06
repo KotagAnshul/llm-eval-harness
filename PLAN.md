@@ -79,7 +79,7 @@ These choices come from current evaluation practice:
   between runs, hardest cases, run history) live in `.sql` files; pandas
   loads them into tables. Tests check that SQL reproduces the Python
   scorer's headline numbers exactly.
-- [ ] **13. LLM-as-judge (optional scorer).** Judge prompt with a rubric,
+- [x] **13. LLM-as-judge (optional scorer).** Judge prompt with a rubric,
   mitigations for known biases, and an agreement check against the
   deterministic scorer on the golden set. Judge verdicts are stored in the
   SQL database next to the rule-based scores.
@@ -92,7 +92,11 @@ These choices come from current evaluation practice:
 - [ ] **16. CI.** GitHub Actions workflow running lint + tests + a mock eval
   on every push, failing if accuracy drops below a threshold.
 - [ ] **17. Lessons learned + final polish.** Verify every acceptance
-  criterion in the README spec, write lessons learned, tidy docs.
+  criterion in the README spec, write lessons learned, tidy docs. Act on the
+  judge audit (milestone 13): check answer numbers against the relevant
+  documents rather than the whole knowledge base, and tighten loose yes/no
+  facts in the golden set (e.g. s015, s043), then re-run and report the
+  before/after.
 
 _Plan revised 2026-12-05 to match the project's stack: results live in a
 SQL database queried with SQL, analysis is pandas, and the results view is a

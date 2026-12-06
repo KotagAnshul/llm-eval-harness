@@ -80,6 +80,9 @@ v2 = "answer only from the sources; say you don't know otherwise").
 - [x] Every run and every per-case result is stored in a SQL database, and
   the SQL queries reproduce the Python scorer's headline numbers exactly
   (checked by tests).
+- [x] An optional LLM-as-judge scorer can grade the same runs, its verdicts
+  are stored next to the rule-based scores, and its agreement with the rules
+  is measured (Cohen's kappa) with every disagreement listed for review.
 - [ ] CI runs the tests and a mock evaluation on every push.
 
 ## 5. Metric definitions
@@ -94,10 +97,23 @@ v2 = "answer only from the sources; say you don't know otherwise").
 | **95% interval** | How sure can we be of this number with only ~60-70 cases? | Wilson score interval for rates; bootstrap (2,000 resamples) for median latency |
 | **Is a change real?** | Did B actually beat A, or did a few cases flip by chance? | Paired test on the same cases: exact McNemar p-value from the cases where the runs disagree, plus a paired bootstrap interval on the change. "Real" means p < 0.05 |
 | **Latency p50 / p95** | How long does a typical / slow answer take? | Median and 95th-percentile wall-clock time per case |
+| **Judge agreement (kappa)** | Does a second, model-based grader reach the same verdicts as the rules? | Cohen's kappa between rule and judge labels: agreement corrected for chance, 1 = perfect, 0 = no better than chance |
 
-Rule-based scoring is the primary signal. An optional LLM-as-judge scorer is
-added later and checked against these rules, because LLM judges have known
-biases (favoring longer answers, the first option shown, or their own outputs).
+Rule-based scoring is the primary signal. An optional **LLM-as-judge**
+scorer reads each answer next to the expected answer and the supporting
+documents and labels it correct / hallucinated / refused. LLM judges have
+known biases (favoring longer answers, whichever option is shown first, and
+their own outputs), so the judge is built to be audited rather than trusted:
+
+- it grades one answer against a reference instead of choosing between two
+  answers (removes "first option wins" bias);
+- every case is judged twice with the reference and answer in swapped
+  order, and order-dependent verdicts are flagged;
+- the rubric says length is not merit, and the report checks whether the
+  judge passes long answers more readily than the rules do;
+- it answers in JSON at temperature 0, and unreadable output is recorded as
+  an error, never counted as a pass or fail;
+- the report warns if the judge is the same model as the one being graded.
 
 ## 6. Results
 
@@ -158,6 +174,43 @@ Each rate is shown with its 95% interval in brackets.
 - **Latency roughly doubles with RAG** because the prompt carries the
   retrieved passages (simulated from token counts on the mock backend).
 
+### Does an LLM judge agree with the rules?
+
+> Graded by the offline **mock judge**, a deterministic stand-in (it
+> compares each answer with the reference answer and checks numbers against
+> the supporting documents only). It shows the audit workflow; it is not a
+> real judge model.
+
+| Configuration | Rule accuracy | Judge accuracy | Rule halluc. | Judge halluc. | Kappa (correct) | Kappa (halluc.) |
+|---|---|---|---|---|---|---|
+| no_rag-v1-mock | 3.3% | 1.6% | 74.3% | 82.4% | -0.02 | 0.76 |
+| no_rag-v2-mock | 0.0% | 0.0% | 0.0% | 0.0% | 1.00 | 1.00 |
+| rag-v1-mock | 83.6% | 80.3% | 17.6% | 17.6% | 0.88 | 1.00 |
+| rag-v2-mock | 82.0% | 78.7% | 9.5% | 9.5% | 0.86 | 1.00 |
+| **All runs (296 cases)** | 42.2% | 40.2% | 25.3% | 27.4% | **0.92** | **0.95** |
+
+Agreement is strong overall, and the conclusions of the grid hold under both
+graders (RAG helps, the grounded prompt cuts hallucination). No verdict
+changed when the presentation order was swapped. The no_rag-v1 kappa of
+-0.02 is a reminder that kappa is unstable when one label is rare: the
+graders agree on 96% of its cases, but only 2 answers are correct at all.
+
+The useful part is the **16 cases where they disagree** (17 labels). Reading
+each one by hand ([`results/judge-mock.md`](results/judge-mock.md)):
+
+| Disagreement | Count | Who was right |
+|---|---|---|
+| Judge flags a hallucination the rules missed | 6 | **Judge**, all 6. The fabricated number (e.g. "25 days" for a 21-day trial) appears *somewhere* in the knowledge base, so the rules' knowledge-base-wide number check let it through. |
+| Correctness, rules too lenient | 3 | **Judge**. "No extra cost" satisfied the fact "no" for "Do I need a credit card?"; "$6" matched the Plus price, not the nonprofit Team price. |
+| Correctness, rules too strict | 2 | **Judge**. "Offline access is available on paid plans" is a correct "no" without a negation word. |
+| Correctness, judge too strict or wrong | 6 | **Rules**. The judge failed correct answers that skipped a secondary detail of the reference (4), failed a made-up answer that happened to be true (1) and passed a wrong one (1). |
+
+So neither grader is ground truth: the judge was right on 11 of 17 disputed
+labels, the rules on 6. The practical outcome is a to-do list for the rule
+scorer and golden set (check numbers against the *relevant* documents, not the
+whole knowledge base; tighten yes/no facts such as "no"), which is how a
+judge earns its keep.
+
 Full case-by-case comparisons: [`results/grid-mock.md`](results/grid-mock.md).
 Each run's scorecard and failure list: `results/<run>/summary.md`.
 
@@ -174,7 +227,15 @@ python -m evalharness run --agent rag --prompt v2 --k 4
 # Compare two saved runs case by case, or run the whole 2x2 grid
 python -m evalharness compare results/rag-v1-mock results/rag-v2-mock
 python -m evalharness grid
+
+# Optional: grade saved runs with an LLM judge and compare it with the rules
+python -m evalharness judge                                   # every run, offline mock judge
+python -m evalharness judge results/rag-v2-mock --backend anthropic --model claude-sonnet-4-5
 ```
+
+Use a different (ideally stronger) model as the judge than the one under
+test. Each case costs two judge calls (both presentation orders); pass
+`--no-swap` to halve that. The judge writes `results/judge-<backend>.md`.
 
 **Real models.** Keys are read from environment variables only, never from
 files in the repo, and are never written into results:
@@ -208,6 +269,7 @@ Every run is also saved into a local SQLite database, `results/evals.sqlite`
 |---|---|---|
 | `runs` | evaluation run | configuration (agent, prompt, backend, model, k), timestamp, latency percentiles, cost |
 | `case_results` | run x golden case | question, answer, expected answer, correct / hallucinated / refused flags, fact coverage, latency, tokens, retrieval hit and recall, failure stage |
+| `judge_results` | run x case x judge model | the optional judge's correct / hallucinated / refused labels, whether they held when the order was swapped, its reasoning, tokens |
 
 A `latest_runs` view keeps the newest run of each configuration, while
 `runs` keeps full history so drift over time is visible. The questions a PM
@@ -223,6 +285,9 @@ DataFrames for reports:
 | `case_flips` | Which cases did a change fix or break? (`run_a`, `run_b`) |
 | `hardest_cases` | Which questions fail in the most configurations? |
 | `run_history` | Every run over time, to spot drift |
+| `judge_agreement` | How often does the LLM judge agree with the rules, per configuration? |
+| `judge_disagreements` | The human spot-check queue: every case where they disagree |
+| `judge_cases` | Rule and judge labels side by side (input to the kappa calculation) |
 
 ```bash
 python -m evalharness db import results            # load the committed runs (safe to repeat)
@@ -242,7 +307,7 @@ built on either source tells the same story.
 
 ```
 src/evalharness/   harness code (models, agents, retrieval, scoring, runner,
-                   SQLite store, pandas analysis)
+                   SQLite store, pandas analysis, optional LLM judge)
 src/evalharness/sql/  schema and named SQL queries over the results database
 data/kb/           fictional Quillbase knowledge base (Markdown)
 data/              golden test set (JSONL)
@@ -276,3 +341,11 @@ _Written as the project progresses; final version in milestone 17._
   the scorecards and in SQL for analysis. A test asserts they agree to the
   fourth decimal on every run, so a report never depends on which one was
   used.
+- **An LLM judge is most valuable where it disagrees.** High agreement
+  (kappa 0.92) is reassuring but teaches nothing; the 16 disagreements did.
+  Reading them showed the rule scorer misses invented numbers that happen to
+  exist elsewhere in the knowledge base, and that some yes/no facts are
+  satisfied by any "no" in the answer. It also showed the judge failing
+  correct answers for omitting secondary detail. Neither grader is ground
+  truth, so the workflow is: run both, review the disagreements, fix
+  whichever one was wrong.

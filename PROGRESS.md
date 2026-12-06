@@ -210,3 +210,29 @@ the way: test runs were writing into the repo's database, so the database
 now defaults to living next to the run folders. Results are still from the
 offline mock backend (no API key in this automated session).
 
+
+## 2026-12-06 — Run 4: LLM-as-judge, audited against the rules
+
+Added an optional second grader: an LLM judge that reads each answer next to
+the expected answer and the supporting documents and labels it correct,
+hallucinated or refused. LLM judges are known to favour longer answers,
+whichever option they see first, and their own outputs, so the judge is
+built to be checked rather than trusted. It grades one answer against a
+reference (never "pick the better of two"), each case is judged twice with
+the order of reference and answer swapped and flagged if the verdict
+changes, the rubric says length is not merit and the report tests for it,
+output must be JSON and anything unreadable is logged as an error instead of
+a pass or fail, and the report warns when a model grades itself. Verdicts
+are stored in a new `judge_results` SQL table beside the rule-based scores,
+and new SQL queries give agreement per configuration and a "disagreements"
+review queue; agreement is reported as Cohen's kappa because raw agreement
+looks flattering when most answers share one label. On the mock runs the two
+graders agree strongly (kappa 0.92 on correctness, 0.95 on hallucination),
+but the real value was the 16 disagreements: reading each one showed the
+judge right on 11 of 17 disputed labels. The rules miss invented numbers
+that happen to appear elsewhere in the knowledge base, and some yes/no
+facts accept any "no" in the answer; the judge, in turn, fails correct
+answers that leave out secondary details. Those findings became concrete
+fixes in the final milestone. As before, no API key was available, so the
+judge numbers come from a deterministic mock judge and are labelled as such;
+`--backend anthropic` runs a real judge.
