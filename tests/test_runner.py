@@ -106,3 +106,18 @@ def test_scorecard_shows_tokens_and_cost(setup):
     docs, cases, scorer = setup
     md = render_summary_md(run_eval(build_agent("rag", "v2", "mock", 4, docs), cases[:5], scorer))
     assert "| Tokens in / out |" in md and "| Estimated cost | $0.0000" in md
+
+
+def test_quality_gate_thresholds():
+    from evalharness.__main__ import quality_gate
+    s = {"accuracy": 0.80, "hallucination_rate": 0.10}
+    assert quality_gate(s, None, None) == []
+    assert quality_gate(s, 0.75, 0.15) == []
+    fails = quality_gate(s, 0.85, 0.05)
+    assert len(fails) == 2 and "accuracy 80.0%" in fails[0] and "hallucination rate 10.0%" in fails[1]
+
+
+def test_run_exits_nonzero_when_quality_gate_fails(tmp_path):
+    common = ["run", "--agent", "rag", "--prompt", "v2", "--out", str(tmp_path)]
+    assert main(common + ["--min-accuracy", "0.0", "--max-hallucination", "1.0"]) == 0
+    assert main(common + ["--min-accuracy", "1.01"]) == 1

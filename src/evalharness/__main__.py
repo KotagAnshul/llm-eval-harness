@@ -60,7 +60,22 @@ def cmd_run(args: argparse.Namespace) -> int:
           f"{s['hallucination_rate']:.1%}, refusal correctness {s['refusal_correctness']:.1%}, "
           f"latency p50 {s['latency_p50_s']:.2f}s / p95 {s['latency_p95_s']:.2f}s")
     print(f"saved to {run_dir} and {db_path} (run_id {run_id})")
-    return 0
+    failures = quality_gate(s, args.min_accuracy, args.max_hallucination)
+    for f in failures:
+        print(f"QUALITY GATE FAILED: {f}", file=sys.stderr)
+    return 1 if failures else 0
+
+
+def quality_gate(summary: dict, min_accuracy: float | None,
+                 max_hallucination: float | None) -> list[str]:
+    """Release thresholds: an empty list means the run may ship."""
+    failures = []
+    if min_accuracy is not None and summary["accuracy"] < min_accuracy:
+        failures.append(f"accuracy {summary['accuracy']:.1%} is below the minimum {min_accuracy:.1%}")
+    if max_hallucination is not None and summary["hallucination_rate"] > max_hallucination:
+        failures.append(f"hallucination rate {summary['hallucination_rate']:.1%} is above the "
+                        f"maximum {max_hallucination:.1%}")
+    return failures
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
@@ -235,6 +250,10 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--out", default="results", help="results directory")
     run.add_argument("--limit", type=int, help="only run the first N cases (smoke tests)")
     run.add_argument("--db", help="SQLite results database (default: <out>/evals.sqlite)")
+    run.add_argument("--min-accuracy", type=float, metavar="RATE",
+                     help="exit 1 if accuracy is below RATE (0-1); used as the CI quality gate")
+    run.add_argument("--max-hallucination", type=float, metavar="RATE",
+                     help="exit 1 if the hallucination rate is above RATE (0-1)")
     run.set_defaults(func=cmd_run)
 
     cmp_ = sub.add_parser("compare", help="compare two saved runs case by case")

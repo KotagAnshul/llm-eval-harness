@@ -26,3 +26,13 @@ evalharness = ["sql/*.sql"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+src = ["src"]
+
+[tool.ruff.lint]
+# Pyflakes (real bugs: unused imports, undefined names) and pycodestyle.
+select = ["E", "F", "W"]
+# Short names like l/I in small loops and one-line lambdas read fine here.
+ignore = ["E501", "E731", "E741"]
