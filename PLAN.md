@@ -89,7 +89,7 @@ These choices come from current evaluation practice:
 - [x] **15. Streamlit dashboard.** A Python dashboard on top of the same SQL
   queries: scorecard per configuration, run-vs-run comparison with the
   paired test, per-category drill-down and a case browser.
-- [ ] **16. CI.** GitHub Actions workflow running lint + tests + a mock eval
+- [x] **16. CI.** GitHub Actions workflow running lint + tests + a mock eval
   on every push, failing if accuracy drops below a threshold.
 - [ ] **17. Lessons learned + final polish.** Verify every acceptance
   criterion in the README spec, write lessons learned, tidy docs. Act on the

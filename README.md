@@ -1,12 +1,14 @@
 # llm-eval-harness
 
+[![CI](https://github.com/KotagAnshul/llm-eval-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/KotagAnshul/llm-eval-harness/actions/workflows/ci.yml)
+
 **How do you know if a change to an AI assistant made it better or worse?**
 This project is a small, honest answer to that question: a repeatable test
 harness that scores an LLM support assistant on **accuracy**, **hallucination
 rate** and **latency**, and shows how a prompt change or a retrieval (RAG)
 change moves those numbers.
 
-> Status: early build. See [PLAN.md](PLAN.md) for the milestone plan and
+> Status: feature-complete except final polish. See [PLAN.md](PLAN.md) for the milestone plan and
 > [PROGRESS.md](PROGRESS.md) for a dated log of what changed and why.
 
 ---
@@ -90,7 +92,8 @@ v2 = "answer only from the sources; say you don't know otherwise").
   scorecard with intervals, a run-vs-run comparison with the paired test,
   a per-question-type breakdown and a case browser; tests check that its
   numbers match the Python comparison exactly and that every tab renders.
-- [ ] CI runs the tests and a mock evaluation on every push.
+- [x] CI runs the tests and a mock evaluation on every push, and fails the
+  build if accuracy drops below 75% or hallucination rises above 15%.
 
 ## 5. Metric definitions
 
@@ -257,6 +260,23 @@ python -m evalharness grid
 python -m evalharness judge                                   # every run, offline mock judge
 python -m evalharness judge results/rag-v2-mock --backend anthropic --model claude-sonnet-4-5
 ```
+
+**Quality gate and CI.** `run` can fail with exit code 1 when a run misses a
+threshold, which is what CI uses:
+
+```bash
+python -m evalharness run --agent rag --prompt v2 --min-accuracy 0.75 --max-hallucination 0.15
+```
+
+Every push runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on
+Python 3.10 and 3.12 with no API keys: lint (ruff), the offline test suite,
+and the gate above on the mock backend. This turns the eval into a release
+check: a code change that makes the shipping configuration less accurate or
+more likely to invent answers fails the build, and the eval run is attached
+to the build for inspection. On the deterministic mock the gate catches
+harness regressions (scoring, retrieval, prompts); the same step pointed at
+a real backend, with the key stored as a repository secret, would gate model
+or prompt changes the same way.
 
 Use a different (ideally stronger) model as the judge than the one under
 test. Each case costs two judge calls (both presentation orders); pass
