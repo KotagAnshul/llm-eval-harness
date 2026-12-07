@@ -1,0 +1,42 @@
+# Runs on every push and pull request, with no API keys: lint, the offline
+# test suite, and a mock evaluation that fails the build if quality drops.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev,dashboard]" ruff
+      - name: Lint
+        run: ruff check src tests
+      - name: Tests (offline, mock backend)
+        run: pytest -q
+      - name: Quality gate (mock eval of the shipping configuration)
+        # RAG + grounded prompt v2 on the mock backend scores 82.0% accuracy
+        # and 9.5% hallucination; a code change that pushes either past these
+        # limits fails the build.
+        run: >
+          python -m evalharness run --agent rag --prompt v2 --backend mock
+          --out ci-results --min-accuracy 0.75 --max-hallucination 0.15
+      - name: Upload the CI eval run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-eval-${{ matrix.python-version }}
+          path: ci-results/
