@@ -281,3 +281,20 @@ already shows the real llama3.2 runs added on 2026-12-06. On those, adding
 retrieval and the grounded prompt cuts hallucination from 44.6% to 2.7% but
 raises false refusals to 31%, a real regression that only the paired view
 makes obvious.
+
+## 2026-12-07 — Run 5 (cont.): CI with a quality gate
+
+Added continuous integration so the eval runs itself on every push. The
+`run` command gained `--min-accuracy` and `--max-hallucination`: it exits
+with an error when a run misses either threshold, which turns an evaluation
+into a release check rather than a report someone has to remember to read.
+The GitHub Actions workflow installs the project on Python 3.10 and 3.12,
+runs a linter (ruff, limited to rules that catch real bugs such as unused
+imports), the offline test suite, and then the gate on the shipping
+configuration (RAG + prompt v2) with the mock backend: it must stay at or
+above 75% accuracy and at or below 15% hallucination (today 82.0% and 9.5%,
+so there is headroom for noise but not for a real slide). The eval run is
+uploaded with each build so a failure can be inspected. No API keys are
+needed, so this works for forks and costs nothing; the README explains how
+the same step would gate real-model changes with a key held as a repository
+secret. The first CI run passed on both Python versions.
