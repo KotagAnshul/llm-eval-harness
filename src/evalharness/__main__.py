@@ -7,6 +7,7 @@
     python -m evalharness query scorecard          # run a named SQL query
     python -m evalharness judge results/rag-v2-mock --backend mock   # optional LLM judge
     python -m evalharness report --update-readme README.md   # report + charts from SQL
+    python -m evalharness dashboard                # Streamlit dashboard on the same SQL
 
 Every run is also saved to the SQLite database <out>/evals.sqlite, i.e.
 results/evals.sqlite by default (--db to change it), which the SQL queries in src/evalharness/sql/ read.
@@ -19,6 +20,7 @@ Ollama at LOCAL_LLM_BASE_URL). Keys are read from the environment only.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 from pathlib import Path
@@ -194,6 +196,29 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def dashboard_command(db: Path | str, results: str) -> list[str]:
+    """The ``streamlit run`` command line that opens the dashboard."""
+    app = Path(__file__).with_name("dashboard_app.py")
+    return [sys.executable, "-m", "streamlit", "run", str(app), "--", "--db", str(db),
+            "--results", results]
+
+
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    import importlib.util
+    import subprocess
+    if importlib.util.find_spec("streamlit") is None or importlib.util.find_spec("plotly") is None:
+        print("error: the dashboard needs streamlit and plotly: pip install -e '.[dashboard]'",
+              file=sys.stderr)
+        return 2
+    db_path = args.db or Path(args.out) / "evals.sqlite"
+    with store.opened(db_path) as db:
+        imported = store.import_results_dir(db, args.out)
+    print(f"{len(imported)} run folder(s) in {db_path}; starting Streamlit")
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(
+        filter(None, [str(Path(__file__).resolve().parents[1]), os.environ.get("PYTHONPATH")]))}
+    return subprocess.call(dashboard_command(db_path, args.out), env=env)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="evalharness", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -258,6 +283,11 @@ def main(argv: list[str] | None = None) -> int:
     rp.add_argument("--update-readme", metavar="README",
                     help="also refresh the <!-- report:NAME --> blocks in this file")
     rp.set_defaults(func=cmd_report)
+
+    dash = sub.add_parser("dashboard", help="open the Streamlit results dashboard (needs .[dashboard])")
+    dash.add_argument("--out", default="results", help="results directory to import on start")
+    dash.add_argument("--db", help="SQLite results database (default: <out>/evals.sqlite)")
+    dash.set_defaults(func=cmd_dashboard)
 
     args = parser.parse_args(argv)
     try:
