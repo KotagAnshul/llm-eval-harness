@@ -1,0 +1,11 @@
+{
+  "name": "rag-v2-local",
+  "agent": "rag",
+  "prompt": "v2",
+  "backend": "local",
+  "model": "llama3.2",
+  "k": 4,
+  "n_cases": 74,
+  "harness_version": "0.1.0",
+  "created_at": "2026-12-07T01:34:02+00:00"
+}

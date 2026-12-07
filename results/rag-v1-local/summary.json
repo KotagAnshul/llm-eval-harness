@@ -1,0 +1,63 @@
+{
+  "n_cases": 74,
+  "accuracy": 0.9508,
+  "overall_correct": 0.8243,
+  "hallucination_rate": 0.2162,
+  "refusal_correctness": 0.8514,
+  "correct_refusal_rate": 0.2308,
+  "false_refusal_rate": 0.0164,
+  "mean_fact_coverage": 0.9672,
+  "latency_p50_s": 1.9582,
+  "latency_p95_s": 4.8735,
+  "ci": {
+    "accuracy": [
+      0.8651,
+      0.9831
+    ],
+    "hallucination_rate": [
+      0.1377,
+      0.3227
+    ],
+    "refusal_correctness": [
+      0.7531,
+      0.9149
+    ],
+    "false_refusal_rate": [
+      0.0029,
+      0.0872
+    ],
+    "latency_p50_s": [
+      1.8703,
+      2.1392
+    ]
+  },
+  "by_category": {
+    "multi_doc": {
+      "n": 9,
+      "correct": 0.6667,
+      "hallucination_rate": 0.3333
+    },
+    "single_doc": {
+      "n": 52,
+      "correct": 1.0,
+      "hallucination_rate": 0.0577
+    },
+    "unanswerable": {
+      "n": 13,
+      "correct": 0.2308,
+      "hallucination_rate": 0.7692
+    }
+  },
+  "retrieval_hit_rate": 1.0,
+  "retrieval_recall": 0.9863,
+  "retrieval_mrr": 0.944,
+  "failure_stages": {
+    "generation_miss": 1,
+    "retrieval_miss": 2,
+    "should_have_refused": 10
+  },
+  "input_tokens": 22773,
+  "output_tokens": 3902,
+  "cost_usd": null,
+  "cost_per_1k_questions_usd": null
+}

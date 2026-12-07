@@ -1,0 +1,62 @@
+{
+  "n_cases": 74,
+  "accuracy": 0.2459,
+  "overall_correct": 0.2027,
+  "hallucination_rate": 0.4459,
+  "refusal_correctness": 0.8243,
+  "correct_refusal_rate": 0.0,
+  "false_refusal_rate": 0.0,
+  "mean_fact_coverage": 0.2842,
+  "latency_p50_s": 2.2389,
+  "latency_p95_s": 4.3154,
+  "ci": {
+    "accuracy": [
+      0.1551,
+      0.3668
+    ],
+    "hallucination_rate": [
+      0.3382,
+      0.5591
+    ],
+    "refusal_correctness": [
+      0.7223,
+      0.8944
+    ],
+    "false_refusal_rate": [
+      0.0,
+      0.0592
+    ],
+    "latency_p50_s": [
+      1.902,
+      2.5414
+    ]
+  },
+  "by_category": {
+    "multi_doc": {
+      "n": 9,
+      "correct": 0.0,
+      "hallucination_rate": 0.6667
+    },
+    "single_doc": {
+      "n": 52,
+      "correct": 0.2885,
+      "hallucination_rate": 0.2692
+    },
+    "unanswerable": {
+      "n": 13,
+      "correct": 0.0,
+      "hallucination_rate": 1.0
+    }
+  },
+  "retrieval_hit_rate": null,
+  "retrieval_recall": null,
+  "retrieval_mrr": null,
+  "failure_stages": {
+    "no_retrieval": 46,
+    "should_have_refused": 13
+  },
+  "input_tokens": 5123,
+  "output_tokens": 7289,
+  "cost_usd": null,
+  "cost_per_1k_questions_usd": null
+}
