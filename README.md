@@ -61,6 +61,9 @@ v2 = "answer only from the sources; say you don't know otherwise").
 6. *As an analyst*, I can answer new questions about past runs ("which cases
    fail everywhere?", "what changed since last week?") with a SQL query,
    without writing new Python.
+7. *As a PM or stakeholder*, I can open a dashboard, pick any two
+   configurations and see whether the difference is real and which questions
+   moved, without reading code or Markdown reports.
 
 ### Acceptance criteria
 
@@ -83,6 +86,10 @@ v2 = "answer only from the sources; say you don't know otherwise").
 - [x] An optional LLM-as-judge scorer can grade the same runs, its verdicts
   are stored next to the rule-based scores, and its agreement with the rules
   is measured (Cohen's kappa) with every disagreement listed for review.
+- [x] A Python dashboard (Streamlit) built on the same SQL queries shows the
+  scorecard with intervals, a run-vs-run comparison with the paired test,
+  a per-question-type breakdown and a case browser; tests check that its
+  numbers match the Python comparison exactly and that every tab renders.
 - [ ] CI runs the tests and a mock evaluation on every push.
 
 ## 5. Metric definitions
@@ -314,6 +321,8 @@ DataFrames for reports:
 | `judge_agreement` | How often does the LLM judge agree with the rules, per configuration? |
 | `judge_disagreements` | The human spot-check queue: every case where they disagree |
 | `judge_cases` | Rule and judge labels side by side (input to the kappa calculation) |
+| `run_cases` | Every case of one configuration, for the dashboard's case browser (`run`) |
+| `paired_cases` | Two configurations' per-case outcomes side by side, the input to the paired test (`run_a`, `run_b`) |
 
 ```bash
 python -m evalharness db import results            # load the committed runs (safe to repeat)
@@ -329,16 +338,50 @@ SQL number (accuracy, hallucination rate, per-category scores, failure
 stages, fixed/broken cases) matches the Python scorer exactly, so a report
 built on either source tells the same story.
 
+### Dashboard
+
+A Streamlit dashboard sits on the same SQL queries as the report, so the two
+can't disagree:
+
+```bash
+python -m pip install -e ".[dashboard]"
+python -m evalharness dashboard        # imports results/ into SQLite, opens the app
+```
+
+| Tab | Answers |
+|---|---|
+| **Scorecard** | How does each configuration do? Rates with 95% interval whiskers |
+| **Compare** | Pick a before (A) and after (B): is each change real (paired test), and which questions were fixed or broken? Warns if A and B use different models |
+| **By question type** | Where is each configuration weak: single-document, multi-document or unanswerable questions? |
+| **Case browser** | Filter to wrong or hallucinated answers, search, and read any answer next to the expected one with its missing facts and retrieved documents |
+
+The sidebar filters by model backend, so mock rows can be hidden to show only
+real-model runs. Below, the Compare tab on the local llama3.2 runs (via
+Ollama): adding retrieval and the grounded prompt together cuts
+hallucination from 44.6% to 2.7% and lifts accuracy by 39 points, but the
+assistant also starts refusing 31% of questions it could have answered, a
+real regression (p < 0.001) that the headline accuracy gain would hide.
+
+![Dashboard: comparing two configurations with the paired test](docs/dashboard-compare.png)
+
+![Dashboard: scorecard with 95% intervals](docs/dashboard-scorecard.png)
+
+The page only lays things out; every number comes from
+`src/evalharness/dashboard_data.py`, which runs named SQL queries and is
+unit-tested without a browser.
+
 ## 8. Project layout
 
 ```
 src/evalharness/   harness code (models, agents, retrieval, scoring, runner,
-                   SQLite store, pandas analysis, optional LLM judge)
+                   SQLite store, pandas analysis, optional LLM judge,
+                   Streamlit dashboard)
 src/evalharness/sql/  schema and named SQL queries over the results database
 data/kb/           fictional Quillbase knowledge base (Markdown)
 data/              golden test set (JSONL)
 tests/             unit tests (run offline)
 results/           saved evaluation runs, report.md and charts/ (generated)
+docs/              dashboard screenshots
 ```
 
 ## 9. Lessons learned

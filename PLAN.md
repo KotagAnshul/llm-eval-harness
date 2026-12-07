@@ -86,7 +86,7 @@ These choices come from current evaluation practice:
 - [x] **14. Results report from SQL.** Generate the Markdown results report
   and charts (Plotly / matplotlib) from SQL queries via pandas; publish the
   results tables into the README.
-- [ ] **15. Streamlit dashboard.** A Python dashboard on top of the same SQL
+- [x] **15. Streamlit dashboard.** A Python dashboard on top of the same SQL
   queries: scorecard per configuration, run-vs-run comparison with the
   paired test, per-category drill-down and a case browser.
 - [ ] **16. CI.** GitHub Actions workflow running lint + tests + a mock eval
@@ -96,7 +96,9 @@ These choices come from current evaluation practice:
   judge audit (milestone 13): check answer numbers against the relevant
   documents rather than the whole knowledge base, and tighten loose yes/no
   facts in the golden set (e.g. s015, s043), then re-run and report the
-  before/after.
+  before/after. Fold the real llama3.2 (Ollama) grid results, added on
+  2026-12-06, into the README results section and report alongside the mock
+  numbers, replacing the "no real model was available" wording.
 
 _Plan revised 2026-12-05 to match the project's stack: results live in a
 SQL database queried with SQL, analysis is pandas, and the results view is a

@@ -122,9 +122,9 @@ def tab_compare(db: sqlite3.Connection, configs: pd.DataFrame) -> None:
 
     cols = st.columns(len(tests))
     for col, (_, t) in zip(cols, tests.iterrows()):
-        good = (t.change < 0) if t.key in LOWER_IS_BETTER else (t.change > 0)
+        # "inverse" colours a fall green: right for metrics where lower is better.
         col.metric(t.metric, pct(t.rate_b), f"{100 * t.change:+.1f} pts",
-                   delta_color="normal" if good or t.change == 0 else "inverse")
+                   delta_color="inverse" if t.key in LOWER_IS_BETTER else "normal")
         col.caption(t.verdict)
 
     st.markdown("**Is the difference real?** Paired test on the same questions: 95% interval "

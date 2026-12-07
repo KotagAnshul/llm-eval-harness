@@ -256,3 +256,28 @@ that the README update leaves everything outside the markers untouched.
 Regenerating changed no numbers, which is the point: the hand-copied tables
 were right, and now they will stay right. Results are still from the mock
 backend.
+
+## 2026-12-07 — Run 5: Streamlit results dashboard
+
+Added an interactive dashboard so a PM or interviewer can explore results
+without reading Markdown or code (`python -m evalharness dashboard`). It has
+four tabs: a scorecard with 95% interval whiskers, a Compare tab (pick
+"before" and "after", see whether each change is real by the same paired
+test as the CLI, and which questions were fixed or broken), a breakdown by
+question type, and a case browser that shows any answer next to the
+expected one with its missing facts and retrieved documents. The design
+keeps the page dumb: every number comes from a small data layer that runs
+named SQL queries (two new ones, `run_cases` and `paired_cases`) and is
+unit-tested on its own, so the dashboard, the report and the CLI can never
+disagree. Tests check that the paired test computed from SQL matches the
+Python comparison to the last decimal, and Streamlit's test runner checks
+that every tab renders. Getting that match exact surfaced a subtle point:
+the bootstrap interval depends on case order, so the SQL keeps the run's
+original order instead of sorting by id. Two product decisions: the
+Compare tab defaults to two configurations on the same model and warns when
+they differ (otherwise a model swap masquerades as a prompt win), and mock
+rows carry a notice and can be hidden from the sidebar. The dashboard
+already shows the real llama3.2 runs added on 2026-12-06. On those, adding
+retrieval and the grounded prompt cuts hallucination from 44.6% to 2.7% but
+raises false refusals to 31%, a real regression that only the paired view
+makes obvious.
