@@ -91,7 +91,7 @@ These choices come from current evaluation practice:
   paired test, per-category drill-down and a case browser.
 - [x] **16. CI.** GitHub Actions workflow running lint + tests + a mock eval
   on every push, failing if accuracy drops below a threshold.
-- [ ] **17. Lessons learned + final polish.** Verify every acceptance
+- [x] **17. Lessons learned + final polish.** Verify every acceptance
   criterion in the README spec, write lessons learned, tidy docs. Act on the
   judge audit (milestone 13): check answer numbers against the relevant
   documents rather than the whole knowledge base, and tighten loose yes/no

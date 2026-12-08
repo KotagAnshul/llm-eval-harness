@@ -298,3 +298,29 @@ uploaded with each build so a failure can be inspected. No API keys are
 needed, so this works for forks and costs nothing; the README explains how
 the same step would gate real-model changes with a key held as a repository
 secret. The first CI run passed on both Python versions.
+
+## 2026-12-07 — Run 6: scorer fixes, re-score, real-model results, lessons learned
+
+Final milestone. First I acted on the LLM-judge audit: the rule scorer now
+checks numbers against the documents relevant to each question instead of
+the whole knowledge base (so "a 14-day trial" is caught even though 14
+appears in the refund policy), and nine yes/no questions that accepted any
+"no" or "not" now need a denial about the right topic. Then I added a
+`rescore` command that re-applies the scorer to saved answers without
+calling a model, which isolates what a scoring change does. Re-scoring the
+llama3.2 runs turned up two bugs that only a real model exposes: the old
+scorer didn't know "Plus" is a plan (the knowledge base only uses it as a
+heading), which made up all of the grounded prompt's earlier 2.7%
+hallucination rate, and my first fix read citation markers like "[1]" as
+invented numbers, briefly showing 25.7%. Both are fixed and tested. Final
+llama3.2 picture: retrieval takes accuracy from 23% to 95%; the grounded
+prompt takes hallucination from 16% to 0% but wrongly declines 31% of
+answerable questions, and 11 of those 19 "refusals" actually contain the
+right answer after a boilerplate "I don't know", which points to a prompt
+fix rather than a model limit. The README results section now leads with
+the real model (rows are labelled by model name and real models are listed
+first), the grid reports were rebuilt from the saved runs with a new
+`grid --from-saved` option, judge/rule disagreements fell from 16 to 8, and
+the lessons-learned section is final. The interview point: the scorer is
+itself a product with bugs, and you only find them by reading the flagged
+answers before you report a number.
