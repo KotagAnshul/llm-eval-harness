@@ -154,3 +154,13 @@ def test_rescore_rejects_unknown_cases():
                     [{"id": "zzz", "answer": "a", "latency_s": 0.1}], {})
     with pytest.raises(ValueError, match="zzz"):
         rescore_run(run, [], Scorer(load_kb()))
+
+
+def test_grid_report_from_saved_runs_matches_a_fresh_grid(tmp_path):
+    fresh = tmp_path / "fresh.md"
+    assert main(["grid", "--out", str(tmp_path)]) == 0
+    fresh.write_text((tmp_path / "grid-mock.md").read_text())
+    assert main(["grid", "--from-saved", "--out", str(tmp_path)]) == 0
+    assert (tmp_path / "grid-mock.md").read_text() == fresh.read_text()
+    with pytest.raises(FileNotFoundError):
+        main(["grid", "--from-saved", "--backend", "local", "--out", str(tmp_path)])

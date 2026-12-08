@@ -112,11 +112,30 @@ def run_grid(backend: str, k: int, out: Path | str, model: str | None = None,
             with store.opened(db_path) as db:
                 store.save_run_to_db(db, result)
         results[(agent_kind, prompt)] = result
+    return write_grid_report(results, backend, out)
 
+
+def load_saved_grid(backend: str, out: Path | str) -> dict:
+    """The four saved grid runs for a backend, e.g. results/rag-v2-local."""
+    results = {}
+    for agent_kind, prompt in GRID:
+        run_dir = Path(out) / f"{agent_kind}-{prompt}-{backend}"
+        if not (run_dir / "config.json").exists():
+            raise FileNotFoundError(f"missing saved run {run_dir}; run the grid first")
+        results[(agent_kind, prompt)] = load_run(run_dir)
+    return results
+
+
+def write_grid_report(results: dict, backend: str, out: Path | str) -> str:
+    """Write grid-<backend>.md from the four runs of the grid; return the report."""
+    first = next(iter(results.values()))
+    k = next((r.config.k for r in results.values() if r.config.k is not None), None)
+    models = sorted({r.config.model for r in results.values()})
     lines = ["# Experiment grid", ""]
     if backend == "mock":
         lines += [f"> {MOCK_NOTICE}", ""]
-    lines += [f"{len(cases)} golden cases, backend `{backend}`, top-k {k} for RAG.", "",
+    lines += [f"{first.config.n_cases} golden cases, backend `{backend}` "
+              f"(model {', '.join(f'`{m}`' for m in models)}), top-k {k} for RAG.", "",
               "| Config | Accuracy | Hallucination | Refusal correctness | False refusals "
               "| Retrieval recall | p50 | p95 |",
               "|---|---|---|---|---|---|---|---|"]
@@ -145,8 +164,11 @@ def run_grid(backend: str, k: int, out: Path | str, model: str | None = None,
 
 
 def cmd_grid(args: argparse.Namespace) -> int:
-    report = run_grid(args.backend, args.k, args.out, args.model,
-                      db_path=args.db or Path(args.out) / "evals.sqlite")
+    if args.from_saved:
+        report = write_grid_report(load_saved_grid(args.backend, args.out), args.backend, args.out)
+    else:
+        report = run_grid(args.backend, args.k, args.out, args.model,
+                          db_path=args.db or Path(args.out) / "evals.sqlite")
     print(report.split("\n# ", 1)[0])
     print(f"full report: {Path(args.out) / f'grid-{args.backend}.md'}")
     return 0
@@ -287,6 +309,8 @@ def main(argv: list[str] | None = None) -> int:
     grid.add_argument("--k", type=int, default=4)
     grid.add_argument("--out", default="results")
     grid.add_argument("--db", help="SQLite results database (default: <out>/evals.sqlite)")
+    grid.add_argument("--from-saved", action="store_true",
+                      help="rebuild grid-<backend>.md from saved runs without calling the model")
     grid.set_defaults(func=cmd_grid)
 
     dbp = sub.add_parser("db", help="manage the SQLite results database")
