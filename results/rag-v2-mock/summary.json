@@ -1,18 +1,18 @@
 {
   "n_cases": 74,
-  "accuracy": 0.8197,
-  "overall_correct": 0.7568,
+  "accuracy": 0.8361,
+  "overall_correct": 0.7703,
   "hallucination_rate": 0.0946,
   "refusal_correctness": 0.8378,
   "correct_refusal_rate": 0.4615,
   "false_refusal_rate": 0.082,
-  "mean_fact_coverage": 0.8361,
+  "mean_fact_coverage": 0.8525,
   "latency_p50_s": 1.545,
   "latency_p95_s": 2.0917,
   "ci": {
     "accuracy": [
-      0.7053,
-      0.8962
+      0.7239,
+      0.9084
     ],
     "hallucination_rate": [
       0.0466,
@@ -39,7 +39,7 @@
     },
     "single_doc": {
       "n": 52,
-      "correct": 0.9231,
+      "correct": 0.9423,
       "hallucination_rate": 0.0
     },
     "unanswerable": {
@@ -52,12 +52,13 @@
   "retrieval_recall": 0.9863,
   "retrieval_mrr": 0.944,
   "failure_stages": {
-    "generation_miss": 9,
+    "generation_miss": 8,
     "retrieval_miss": 2,
     "should_have_refused": 7
   },
   "input_tokens": 27624,
   "output_tokens": 3911,
   "cost_usd": 0.0,
-  "cost_per_1k_questions_usd": 0.0
+  "cost_per_1k_questions_usd": 0.0,
+  "rescored_at": "2026-12-08T05:55:25+00:00"
 }

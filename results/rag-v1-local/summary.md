@@ -5,7 +5,7 @@ Agent **rag**, prompt **v1**, backend **local** (`llama3.2`), top-k **4**, 74 ca
 | Metric | Value | 95% interval |
 |---|---|---|
 | Accuracy (answerable cases) | 95.1% | 86.5% - 98.3% |
-| Hallucination rate | 21.6% | 13.8% - 32.3% |
+| Hallucination rate | 16.2% | 9.5% - 26.2% |
 | Refusal correctness | 85.1% | 75.3% - 91.5% |
 | Correct refusals (unanswerable) | 23.1% | |
 | False refusals (answerable) | 1.6% | 0.3% - 8.7% |
@@ -23,8 +23,8 @@ Where failures come from: generation miss **1**, retrieval miss **2**, should ha
 
 | Category | Cases | Correct | Hallucination rate |
 |---|---|---|---|
-| multi_doc | 9 | 66.7% | 33.3% |
-| single_doc | 52 | 100.0% | 5.8% |
+| multi_doc | 9 | 66.7% | 22.2% |
+| single_doc | 52 | 100.0% | 0.0% |
 | unanswerable | 13 | 23.1% | 76.9% |
 
 ## Failures (13)
@@ -35,7 +35,7 @@ Where failures come from: generation miss **1**, retrieval miss **2**, should ha
 The Plus plan costs $7.99/month or $99.99/year. On annual billing, the cost would be $99.99 per year.
 
 Please note that the Team plan is also available, but it's more geared towards teams and organizations, and the cost is $19.99/month or $239.99/year.  
-  _retrieval miss; hallucinated: number 19.99; number 239.99; number 7.99; number 99.99; plan 'plus'; missing: $6 / 6 dollars_
+  _retrieval miss; hallucinated: number 19.99; number 239.99; number 7.99; number 99.99; missing: $6 / 6 dollars_
 - **m004** On the Team plan, how much storage does each user get and how quickly does support respond?  
   Answer: On the Team plan, each user gets 200 GB of storage, pooled across the workspace. 
 

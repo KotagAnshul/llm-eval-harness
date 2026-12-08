@@ -11,7 +11,7 @@ Agent **no_rag**, prompt **v2**, backend **mock** (`mock-keyword-v1`), 74 cases.
 | Refusal correctness | 17.6% | 10.6% - 27.8% |
 | Correct refusals (unanswerable) | 100.0% | |
 | False refusals (answerable) | 100.0% | 94.1% - 100.0% |
-| Mean fact coverage | 13.1% | |
+| Mean fact coverage | 0.0% | |
 | Latency p50 / p95 | 0.86s / 0.86s | p50 0.86s - 0.86s |
 | Tokens in / out | 8,761 / 2,072 | |
 | Estimated cost | $0.0000 (≈ $0.00 per 1,000 questions) | |
@@ -51,7 +51,7 @@ Where failures come from: no retrieval **61**.
   _no retrieval; refused an answerable question; missing: 50 gb / 50gb_
 - **s008** Can I pay for Quillbase with PayPal?  
   Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
-  _no retrieval; refused an answerable question_
+  _no retrieval; refused an answerable question; missing: no:paypal_
 - **s009** Can Enterprise customers pay by bank transfer, and on what terms?  
   Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
   _no retrieval; refused an answerable question; missing: net-30 / net 30 / 30 days_
@@ -72,7 +72,7 @@ Where failures come from: no retrieval **61**.
   _no retrieval; refused an answerable question; missing: 21 / twenty-one / twenty one_
 - **s015** Do I need a credit card to start the trial?  
   Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
-  _no retrieval; refused an answerable question_
+  _no retrieval; refused an answerable question; missing: no:credit card_
 - **s016** What happens to my workspace when the trial ends and I haven't paid?  
   Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
   _no retrieval; refused an answerable question; missing: free_
@@ -87,5 +87,5 @@ Where failures come from: no retrieval **61**.
   _no retrieval; refused an answerable question; missing: 90 / ninety_
 - **s020** Can I buy extra storage on the Plus plan?  
   Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
-  _no retrieval; refused an answerable question; missing: upgrade_
+  _no retrieval; refused an answerable question; missing: no:storage / no:bought / no:buy / no:purchase / no:purchased, upgrade_
 - ... and 41 more (see cases.jsonl)

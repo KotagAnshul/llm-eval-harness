@@ -6,12 +6,12 @@ Agent **rag**, prompt **v2**, backend **mock** (`mock-keyword-v1`), top-k **4**,
 
 | Metric | Value | 95% interval |
 |---|---|---|
-| Accuracy (answerable cases) | 82.0% | 70.5% - 89.6% |
+| Accuracy (answerable cases) | 83.6% | 72.4% - 90.8% |
 | Hallucination rate | 9.5% | 4.7% - 18.3% |
 | Refusal correctness | 83.8% | 73.8% - 90.5% |
 | Correct refusals (unanswerable) | 46.2% | |
 | False refusals (answerable) | 8.2% | 3.5% - 17.8% |
-| Mean fact coverage | 83.6% | |
+| Mean fact coverage | 85.2% | |
 | Latency p50 / p95 | 1.54s / 2.09s | p50 1.40s - 1.63s |
 | Retrieval hit@4 (any gold doc found) | 100.0% | |
 | Retrieval recall@4 (share of gold docs found) | 98.6% | |
@@ -21,15 +21,15 @@ Agent **rag**, prompt **v2**, backend **mock** (`mock-keyword-v1`), top-k **4**,
 
 _95% intervals: Wilson score interval for rates, bootstrap (2,000 resamples) for median latency. Overlapping intervals between two runs do not mean "no difference"; use `compare`, which runs a paired test._
 
-Where failures come from: generation miss **9**, retrieval miss **2**, should have refused **7**.
+Where failures come from: generation miss **8**, retrieval miss **2**, should have refused **7**.
 
 | Category | Cases | Correct | Hallucination rate |
 |---|---|---|---|
 | multi_doc | 9 | 22.2% | 0.0% |
-| single_doc | 52 | 92.3% | 0.0% |
+| single_doc | 52 | 94.2% | 0.0% |
 | unanswerable | 13 | 46.2% | 53.8% |
 
-## Failures (18)
+## Failures (17)
 
 - **s010** In what format are invoices sent?  
   Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
@@ -40,9 +40,6 @@ Where failures come from: generation miss **9**, retrieval miss **2**, should ha
 - **s019** How long is version history kept on Plus?  
   Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
   _generation miss; refused an answerable question; missing: 90 / ninety_
-- **s043** Can I use Quillbase offline on the Free plan?  
-  Answer: According to our documentation: Apps, Platforms and Offline Mode - Offline mode: Free plan users need an internet connection to open notes. Apps, Platforms and Offline Mode - Offline mode: Offline access is available on paid plans (Plus, Team, Enterprise) in the desktop and mobile apps.  
-  _generation miss; missing: no / not / doesn't / does not / don't / do not / cannot / can't / isn't / aren't / never / unavailable_
 - **m001** What is the cheapest plan that gives me both offline mode and API access, and what does it cost on annual billing?  
   Answer: I don't know based on the information I have. I can connect you with a member of the Quillbase team who can help.  
   _retrieval miss; refused an answerable question; missing: plus, $6 / 6 dollars_

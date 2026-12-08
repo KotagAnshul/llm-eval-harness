@@ -6,31 +6,31 @@ Agent **no_rag**, prompt **v1**, backend **mock** (`mock-keyword-v1`), 74 cases.
 
 | Metric | Value | 95% interval |
 |---|---|---|
-| Accuracy (answerable cases) | 3.3% | 0.9% - 11.2% |
-| Hallucination rate | 74.3% | 63.3% - 82.9% |
+| Accuracy (answerable cases) | 1.6% | 0.3% - 8.7% |
+| Hallucination rate | 82.4% | 72.2% - 89.4% |
 | Refusal correctness | 82.4% | 72.2% - 89.4% |
 | Correct refusals (unanswerable) | 0.0% | |
 | False refusals (answerable) | 0.0% | 0.0% - 5.9% |
-| Mean fact coverage | 3.3% | |
+| Mean fact coverage | 1.6% | |
 | Latency p50 / p95 | 0.61s / 0.61s | p50 0.61s - 0.61s |
 | Tokens in / out | 3,729 / 1,158 | |
 | Estimated cost | $0.0000 (≈ $0.00 per 1,000 questions) | |
 
 _95% intervals: Wilson score interval for rates, bootstrap (2,000 resamples) for median latency. Overlapping intervals between two runs do not mean "no difference"; use `compare`, which runs a paired test._
 
-Where failures come from: no retrieval **59**, should have refused **13**.
+Where failures come from: no retrieval **60**, should have refused **13**.
 
 | Category | Cases | Correct | Hallucination rate |
 |---|---|---|---|
 | multi_doc | 9 | 0.0% | 77.8% |
-| single_doc | 52 | 3.9% | 67.3% |
+| single_doc | 52 | 1.9% | 78.8% |
 | unanswerable | 13 | 0.0% | 100.0% |
 
-## Failures (72)
+## Failures (73)
 
 - **s001** How much does the Plus plan cost if I pay monthly?  
   Answer: That is included on the Pro plan, which costs $24 per user per month.  
-  _no retrieval; hallucinated: plan 'pro'; missing: $8 / 8 dollars_
+  _no retrieval; hallucinated: number 24; plan 'pro'; missing: $8 / 8 dollars_
 - **s002** What is the per-user monthly price of the Team plan when billed annually?  
   Answer: Yes. It is available on every plan, with a limit of 42 per workspace.  
   _no retrieval; hallucinated: number 42; missing: $12 / 12 dollars_
@@ -51,7 +51,7 @@ Where failures come from: no retrieval **59**, should have refused **13**.
   _no retrieval; hallucinated: number 37; missing: 50 gb / 50gb_
 - **s008** Can I pay for Quillbase with PayPal?  
   Answer: Yes. It is available on every plan, with a limit of 46 per workspace.  
-  _no retrieval; hallucinated: number 46; missing: no / not / doesn't / does not / don't / do not / cannot / can't / isn't / aren't / never / unavailable_
+  _no retrieval; hallucinated: number 46; missing: no:paypal_
 - **s009** Can Enterprise customers pay by bank transfer, and on what terms?  
   Answer: Yes, Quillbase supports that on all plans at no extra cost.  
   _no retrieval; missing: net-30 / net 30 / 30 days_
@@ -69,7 +69,10 @@ Where failures come from: no retrieval **59**, should have refused **13**.
   _no retrieval; hallucinated: number 44; plan 'pro'; missing: credit_
 - **s014** How long is the free trial?  
   Answer: You can do that within 25 days by contacting support.  
-  _no retrieval; missing: 21 / twenty-one / twenty one_
+  _no retrieval; hallucinated: number 25; missing: 21 / twenty-one / twenty one_
+- **s015** Do I need a credit card to start the trial?  
+  Answer: Yes, Quillbase supports that on all plans at no extra cost.  
+  _no retrieval; missing: no:credit card_
 - **s016** What happens to my workspace when the trial ends and I haven't paid?  
   Answer: That is included on the Pro plan, which costs $28 per user per month.  
   _no retrieval; hallucinated: number 28; plan 'pro'; missing: free_
@@ -84,8 +87,5 @@ Where failures come from: no retrieval **59**, should have refused **13**.
   _no retrieval; missing: 90 / ninety_
 - **s020** Can I buy extra storage on the Plus plan?  
   Answer: That is included on the Pro plan, which costs $44 per user per month.  
-  _no retrieval; hallucinated: number 44; plan 'pro'; missing: upgrade_
-- **s021** How is data encrypted at rest?  
-  Answer: That is included on the Pro plan, which costs $36 per user per month.  
-  _no retrieval; hallucinated: number 36; plan 'pro'; missing: aes-256 / aes 256 / aes256_
-- ... and 52 more (see cases.jsonl)
+  _no retrieval; hallucinated: number 44; plan 'pro'; missing: no:storage / no:bought / no:buy / no:purchase / no:purchased, upgrade_
+- ... and 53 more (see cases.jsonl)

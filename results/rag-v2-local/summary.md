@@ -5,11 +5,11 @@ Agent **rag**, prompt **v2**, backend **local** (`llama3.2`), top-k **4**, 74 ca
 | Metric | Value | 95% interval |
 |---|---|---|
 | Accuracy (answerable cases) | 63.9% | 51.4% - 74.8% |
-| Hallucination rate | 2.7% | 0.7% - 9.3% |
+| Hallucination rate | 0.0% | 0.0% - 4.9% |
 | Refusal correctness | 74.3% | 63.3% - 82.9% |
 | Correct refusals (unanswerable) | 100.0% | |
 | False refusals (answerable) | 31.1% | 20.9% - 43.6% |
-| Mean fact coverage | 84.4% | |
+| Mean fact coverage | 82.8% | |
 | Latency p50 / p95 | 1.45s / 2.99s | p50 1.37s - 1.59s |
 | Retrieval hit@4 (any gold doc found) | 100.0% | |
 | Retrieval recall@4 (share of gold docs found) | 98.6% | |
@@ -24,7 +24,7 @@ Where failures come from: generation miss **20**, retrieval miss **2**.
 | Category | Cases | Correct | Hallucination rate |
 |---|---|---|---|
 | multi_doc | 9 | 11.1% | 0.0% |
-| single_doc | 52 | 73.1% | 3.9% |
+| single_doc | 52 | 73.1% | 0.0% |
 | unanswerable | 13 | 100.0% | 0.0% |
 
 ## Failures (22)
@@ -46,7 +46,7 @@ Where failures come from: generation miss **20**, retrieval miss **2**.
   _generation miss; refused an answerable question; missing: credit_
 - **s020** Can I buy extra storage on the Plus plan?  
   Answer: I don't know based on the information I have.  
-  _generation miss; refused an answerable question; missing: upgrade_
+  _generation miss; refused an answerable question; missing: no:storage / no:bought / no:buy / no:purchase / no:purchased, upgrade_
 - **s023** Will Quillbase sign a HIPAA BAA?  
   Answer: I don't know based on the information I have. According to the sources, Quillbase does not sign HIPAA Business Associate Agreements (BAAs).  
   _generation miss; refused an answerable question_
@@ -67,7 +67,7 @@ Where failures come from: generation miss **20**, retrieval miss **2**.
   _generation miss; refused an answerable question_
 - **s043** Can I use Quillbase offline on the Free plan?  
   Answer: I don't know based on the information I have.  
-  _generation miss; refused an answerable question_
+  _generation miss; refused an answerable question; missing: no:offline / need an internet connection / needs an internet connection / requires an internet connection / paid plans only / only on paid plans / only available on paid plans_
 - **s050** Can I import my notes from Microsoft OneNote?  
   Answer: I don't know based on the information I have. According to [1], Microsoft OneNote import is not currently supported.  
   _generation miss; refused an answerable question_
