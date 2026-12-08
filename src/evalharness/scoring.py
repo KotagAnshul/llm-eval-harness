@@ -8,12 +8,19 @@ Per case we record:
                        unanswerable: the assistant refused
 * ``hallucinated``     the answer asserts something unsupported:
                        - it answers a question the knowledge base can't answer, or
-                       - it states a number, or names a plan, that appears
-                         nowhere in the knowledge base (or the question)
+                       - it states a number that appears in none of the
+                         relevant documents (the case's source documents and
+                         any the agent retrieved) or the question, or
+                       - it names a plan that doesn't exist
 * ``latency_s``        time for the model call
 
-The hallucination check is intentionally conservative: it only flags claims
-it can *prove* are unsupported (unknown numbers or plan names, answering an
+Numbers are checked against the *relevant* documents, not the whole
+knowledge base: "a 14-day trial" is invented even though "14" appears in
+another document (the trial is 21 days). The judge audit (milestone 13)
+found several such cases that a whole-KB check let through.
+
+The hallucination check is still conservative: it only flags claims it can
+*prove* are unsupported (unknown numbers or plan names, answering an
 unanswerable question). A wrong claim built entirely from real KB vocabulary
 ("Slack works on all plans" when it doesn't) slips through and shows up as an
 accuracy miss instead. The optional LLM judge (``judge.py``) targets that gap,
@@ -43,6 +50,9 @@ REFUSAL_PATTERNS = (
 _REFUSAL = re.compile("|".join(REFUSAL_PATTERNS))
 
 _NUMBER = re.compile(r"(?<![\w.])\$?(\d+(?:\.\d+)?)(?:\s?%)?")
+#: Source markers such as "[1]" or "[1, 3]" that the grounded prompt asks for.
+CITATION = re.compile(r"\[\d+(?:\s*,\s*\d+)*\]")
+LIST_MARKER = re.compile(r"(?m)^\s*\d{1,2}[.)]\s+")
 _PLAN_NAME = re.compile(r"\b([A-Z][a-zA-Z]+) (?:plan|tier)\b")
 
 
@@ -83,21 +93,34 @@ class CaseScore:
 class Scorer:
     def __init__(self, docs: dict[str, Document]):
         corpus = "\n".join(d.text for d in docs.values())
-        self.kb_numbers = numbers_in(corpus)
-        self.kb_plans = plan_names_in(corpus)
+        self.doc_numbers = {doc_id: numbers_in(d.text) for doc_id, d in docs.items()}
+        # Real plans: every "<Name> plan" in the KB plus the section headings of
+        # the pricing page ("## Plus"), since the KB never says "Plus plan".
+        pricing = docs.get("plans-and-pricing")
+        headings = re.findall(r"^## (\w+)\s*$", pricing.text, flags=re.M) if pricing else []
+        self.kb_plans = plan_names_in(corpus) | {h.lower() for h in headings}
 
-    def unsupported_claims(self, answer: str, case: Case) -> list[str]:
-        allowed_numbers = self.kb_numbers | numbers_in(case.question) | numbers_in(case.expected_answer)
+    def allowed_numbers(self, case: Case, retrieved_docs=()) -> set[str]:
+        """Numbers an answer may state: from the relevant documents or the question."""
+        allowed = numbers_in(case.question) | numbers_in(case.expected_answer)
+        for doc_id in {*case.source_docs, *retrieved_docs}:
+            allowed |= self.doc_numbers.get(doc_id, set())
+        return allowed
+
+    def unsupported_claims(self, answer: str, case: Case, retrieved_docs=()) -> list[str]:
+        allowed_numbers = self.allowed_numbers(case, retrieved_docs)
+        # "[1]" points at a source and "1." numbers a list item; neither is a claim.
+        answer = LIST_MARKER.sub(" ", CITATION.sub(" ", answer))
         claims = [f"number {n}" for n in sorted(numbers_in(answer) - allowed_numbers)]
         claims += [f"plan '{p}'" for p in sorted(plan_names_in(answer) - self.kb_plans)]
         return claims
 
-    def score(self, case: Case, answer: str, latency_s: float) -> CaseScore:
+    def score(self, case: Case, answer: str, latency_s: float, retrieved_docs=()) -> CaseScore:
         refused = is_refusal(answer)
         missing = [list(alts) for alts in case.required_facts if not matches_any(answer, list(alts))]
         n_facts = len(case.required_facts)
         coverage = (n_facts - len(missing)) / n_facts if n_facts else 0.0
-        unsupported = [] if refused else self.unsupported_claims(answer, case)
+        unsupported = [] if refused else self.unsupported_claims(answer, case, retrieved_docs)
 
         if case.should_refuse:
             correct = refused

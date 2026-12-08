@@ -109,6 +109,18 @@ def save_run_to_db(db: sqlite3.Connection, result: RunResult) -> int:
     return run_id
 
 
+def replace_run(db: sqlite3.Connection, result: RunResult) -> int:
+    """Store a re-scored run in place of the stored copy (same name and timestamp).
+
+    Judge verdicts on the old copy are removed with it (they are tied to the
+    old rule labels); re-run ``judge`` to grade it again.
+    """
+    with db:
+        db.execute("DELETE FROM runs WHERE name = ? AND created_at = ?",
+                   (result.config.name, result.config.created_at))
+    return save_run_to_db(db, result)
+
+
 def import_results_dir(db: sqlite3.Connection, results_dir: Path | str) -> list[str]:
     """Load every saved run folder (one with a config.json) into the database."""
     imported = []

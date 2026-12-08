@@ -106,3 +106,38 @@ def test_summarize(scorer):
     assert s["refusal_correctness"] == 0.5
     assert s["latency_p50_s"] == 0.5
     assert s["by_category"]["unanswerable"] == {"n": 1, "correct": 0.0, "hallucination_rate": 1.0}
+
+
+TRIAL_CARD = Case("s015", "single_doc", "Do I need a credit card to start the trial?",
+                  "No credit card is required.", (("no:credit card",),), ("free-trial",), False)
+
+
+def test_numbers_are_checked_against_the_relevant_documents(scorer):
+    # "14" is in the refund policy, but the trial is 21 days: a whole-KB check let this through.
+    s = scorer.score(TRIAL_CARD, "No, you don't need a credit card. Our 14-day free trial is free.", 1.0)
+    assert s.correct and s.hallucinated and s.unsupported_claims == ["number 14"]
+    assert not scorer.score(TRIAL_CARD, "No card needed for the 21-day trial.", 1.0).hallucinated
+    # A number the agent was shown in a retrieved document is grounded, not invented.
+    shown = scorer.score(TRIAL_CARD, "No card needed; refunds within 14 days.", 1.0,
+                         retrieved_docs=["free-trial", "refund-policy"])
+    assert not shown.hallucinated
+
+
+def test_yes_no_fact_rejects_a_yes(scorer):
+    s = scorer.score(TRIAL_CARD, "Yes, a credit card is needed, but you are not charged.", 1.0)
+    assert not s.correct and s.missing_facts == [["no:credit card"]]
+
+
+def test_citation_markers_and_real_plans_are_not_hallucinations(scorer):
+    # The grounded prompt asks for [n] citations; the KB names Plus only as a heading.
+    s = scorer.score(TEAM_SEATS, "According to [1], the Team plan needs 3 seats [1, 2]; "
+                                 "the Plus plan has no minimum.", 0.5)
+    assert not s.hallucinated, s.unsupported_claims
+    assert "plus" in scorer.kb_plans
+    assert scorer.score(TEAM_SEATS, "3 seats, or 37 on the Pro plan.", 0.5).unsupported_claims == [
+        "number 37", "plan 'pro'"]
+
+
+def test_list_markers_are_not_claims(scorer):
+    s = scorer.score(TEAM_SEATS, "The Team plan needs 3 seats. Steps:\n1. Open Settings\n2. Add 3 seats", 0.5)
+    assert not s.hallucinated, s.unsupported_claims

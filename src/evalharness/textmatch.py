@@ -37,9 +37,40 @@ def contains_phrase(text: str, phrase: str) -> bool:
     return re.search(left + re.escape(p) + right, t) is not None
 
 
+#: Prefix for a "denial" fact: ``"no:paypal"`` means "some sentence says no
+#: about PayPal". Plain negation words alone are too loose for yes/no
+#: questions: almost any answer contains "not" somewhere.
+NEGATION_PREFIX = "no:"
+_NEGATION = re.compile(r"\b(?:no|not|never|cannot|unavailable|unsupported)\b|n't\b")
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def negates(text: str, topic: str) -> bool:
+    """True if a sentence of ``text`` mentions ``topic`` and negates it.
+
+    An answer that opens with "yes" never counts as a denial, so "Yes, you can
+    pay with PayPal, it's not a problem" fails even though it says "not". One
+    that opens with a plain "no" ("No, you don't need one.") always does.
+    """
+    t = normalize(text)
+    if re.match(r"\W*yes\b", t):
+        return False
+    if re.match(r"\W*(?:unfortunately,? )?no\b", t):
+        return True
+    return any(contains_phrase(sent, topic) and _NEGATION.search(sent)
+               for sent in _SENTENCE_END.split(t))
+
+
+def matches_fact(text: str, alternative: str) -> bool:
+    """One alternative: a plain phrase, or ``no:<topic>`` for a denial."""
+    if alternative.startswith(NEGATION_PREFIX):
+        return negates(text, alternative[len(NEGATION_PREFIX):])
+    return contains_phrase(text, alternative)
+
+
 def matches_any(text: str, alternatives: list[str]) -> bool:
     """True if any alternative phrasing of a fact appears in ``text``."""
-    return any(contains_phrase(text, alt) for alt in alternatives)
+    return any(matches_fact(text, alt) for alt in alternatives)
 
 
 # --- content-word tokenization ------------------------------------------

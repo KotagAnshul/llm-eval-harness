@@ -55,7 +55,9 @@ def headline(db: sqlite3.Connection) -> pd.DataFrame:
         df[col + "_hi"] = [b[1] for b in bounds]
     labels = df.apply(config_label, axis=1)
     if df["backend"].nunique() > 1:
-        labels = labels + " (" + df["backend"] + ")"
+        # Real models are named by model ("llama3.2"); the simulated one stays "mock".
+        who = df["backend"].where(df["backend"] == "mock", df["model"])
+        labels = labels + " (" + who + ")"
     df.insert(0, "configuration", labels)
     return df
 

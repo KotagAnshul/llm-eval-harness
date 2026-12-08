@@ -68,7 +68,7 @@ def run_eval(agent: Agent, cases: list[Case], scorer: Scorer, name: str | None =
     records, scores = [], []
     for case in cases:
         resp = agent.answer(case.question)
-        score = scorer.score(case, resp.answer, resp.completion.latency_s)
+        score = scorer.score(case, resp.answer, resp.completion.latency_s, resp.retrieved_doc_ids)
         scores.append(score)
         records.append({
             "id": case.id,
@@ -94,6 +94,44 @@ def run_eval(agent: Agent, cases: list[Case], scorer: Scorer, name: str | None =
     summary.update(retrieval_summary(records))
     summary.update(usage_summary(records, config.model))
     return RunResult(config=config, records=records, summary=summary)
+
+
+def rescore_run(result: RunResult, cases: list[Case], scorer: Scorer) -> RunResult:
+    """Re-score a saved run's answers with the current scorer and golden set.
+
+    No model is called: the answers, latencies, tokens and retrieved documents
+    are kept exactly as recorded, so a before/after comparison isolates the
+    change in *scoring*. The run keeps its name and timestamp (the answers
+    were produced then); the summary notes when it was re-scored.
+    """
+    by_id = {c.id: c for c in cases}
+    missing = [r["id"] for r in result.records if r["id"] not in by_id]
+    if missing:
+        raise ValueError(f"cases not in the golden set: {', '.join(missing)}")
+    records, scores = [], []
+    for old in result.records:
+        case = by_id[old["id"]]
+        score = scorer.score(case, old["answer"], old["latency_s"], old.get("retrieved_docs") or [])
+        scores.append(score)
+        records.append({            # same field order as run_eval
+            "id": case.id,
+            "category": case.category,
+            "question": case.question,
+            "answer": old["answer"],
+            "expected_answer": case.expected_answer,
+            "source_docs": list(case.source_docs),
+            "retrieved_chunks": old.get("retrieved_chunks", []),
+            "retrieved_docs": old.get("retrieved_docs", []),
+            "input_tokens": old.get("input_tokens"),
+            "output_tokens": old.get("output_tokens"),
+            **{k: v for k, v in score.to_dict().items() if k not in ("case_id", "category")},
+        })
+    annotate_records(records, used_retrieval=result.config.k is not None)
+    summary = summarize(scores)
+    summary.update(retrieval_summary(records))
+    summary.update(usage_summary(records, result.config.model))
+    summary["rescored_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    return RunResult(config=result.config, records=records, summary=summary)
 
 
 def _pct(x: float) -> str:

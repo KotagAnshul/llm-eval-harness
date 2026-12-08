@@ -28,7 +28,7 @@ jobs:
       - name: Tests (offline, mock backend)
         run: pytest -q
       - name: Quality gate (mock eval of the shipping configuration)
-        # RAG + grounded prompt v2 on the mock backend scores 82.0% accuracy
+        # RAG + grounded prompt v2 on the mock backend scores 83.6% accuracy
         # and 9.5% hallucination; a code change that pushes either past these
         # limits fails the build.
         run: >

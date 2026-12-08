@@ -121,3 +121,36 @@ def test_run_exits_nonzero_when_quality_gate_fails(tmp_path):
     common = ["run", "--agent", "rag", "--prompt", "v2", "--out", str(tmp_path)]
     assert main(common + ["--min-accuracy", "0.0", "--max-hallucination", "1.0"]) == 0
     assert main(common + ["--min-accuracy", "1.01"]) == 1
+
+
+def test_rescore_reproduces_a_fresh_run_and_replaces_it_in_sql(tmp_path):
+    from evalharness import store
+    from evalharness.__main__ import build_agent
+    from evalharness.golden import load_golden
+    from evalharness.kb import load_kb
+    from evalharness.runner import rescore_run, run_eval
+    from evalharness.scoring import Scorer
+    docs = load_kb()
+    cases = load_golden(kb_ids=set(docs))
+    scorer = Scorer(docs)
+    for agent in ("rag", "no_rag"):
+        fresh = run_eval(build_agent(agent, "v1", "mock", 4, docs), cases, scorer)
+        again = rescore_run(fresh, cases, scorer)
+        assert again.records == fresh.records                  # same answers, same scores
+        assert {k: v for k, v in again.summary.items() if k != "rescored_at"} == fresh.summary
+        assert "rescored_at" in again.summary
+    with store.opened(tmp_path / "e.sqlite") as db:
+        store.save_run_to_db(db, fresh)
+        store.replace_run(db, again)
+        assert db.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 1
+        assert db.execute("SELECT COUNT(*) FROM case_results").fetchone()[0] == len(cases)
+
+
+def test_rescore_rejects_unknown_cases():
+    from evalharness.runner import RunConfig, RunResult, rescore_run
+    from evalharness.kb import load_kb
+    from evalharness.scoring import Scorer
+    run = RunResult(RunConfig("x", "rag", "v1", "mock", "m", 4, 1, "0", "t"),
+                    [{"id": "zzz", "answer": "a", "latency_s": 0.1}], {})
+    with pytest.raises(ValueError, match="zzz"):
+        rescore_run(run, [], Scorer(load_kb()))

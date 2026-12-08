@@ -160,7 +160,7 @@ def test_pandas_tables(db):
     card = scorecard(db)
     assert list(card.columns)[:2] == ["name", "accuracy"]
     shown = format_rates(card)
-    assert shown.loc[shown.name == "rag-v1-mock", "accuracy"].item() == "83.6%"
+    assert shown.loc[shown.name == "rag-v1-mock", "accuracy"].item() == "85.2%"
     assert shown.loc[shown.name == "no_rag-v1-mock", "retrieval_recall"].item() == "n/a"
     assert set(category_matrix(db).columns) == {"name", "multi_doc", "single_doc", "unanswerable"}
     fm = failure_matrix(db)

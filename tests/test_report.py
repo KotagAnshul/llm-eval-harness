@@ -42,7 +42,7 @@ def test_headline_rates_and_intervals_match_python(grid):
 def test_sections(grid):
     db, _ = grid
     sec = build_sections(db)
-    assert "| RAG, prompt v2 | 82.0% [71-90] | 9.5% [5-18] |" in sec["headline"]
+    assert "| RAG, prompt v2 | 83.6% [72-91] | 9.5% [5-18] |" in sec["headline"]
     assert "Retrieval recall@4" in sec["headline"]
     assert sec["categories"].splitlines()[0] == (
         "| Configuration | Single-document | Multi-document | Unanswerable (refused) |")

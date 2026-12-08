@@ -33,3 +33,23 @@ def test_stemming_handles_plurals_without_mangling():
 
     assert content_tokens("notes classes searches seats pricing provided access") == [
         "note", "class", "search", "seat", "pric", "provid", "access"]
+
+
+def test_negates_needs_a_denial_about_the_topic():
+    from evalharness.textmatch import negates
+    assert negates("Quillbase does not accept PayPal.", "paypal")
+    assert negates("No, you don't need one.", "credit card")              # plain "no" opener
+    assert negates("Unfortunately, no. Cards only.", "paypal")
+    # Loose old behaviour: any "not" anywhere passed. Now the denial must be about the topic...
+    assert not negates("We accept PayPal. Cards are not required.", "paypal")
+    # ...and an answer that opens with "yes" is never a denial.
+    assert not negates("Yes, PayPal works, it's not a problem.", "paypal")
+    assert not negates("PayPal is accepted at checkout.", "paypal")
+
+
+def test_matches_any_mixes_phrases_and_denials():
+    from evalharness.textmatch import matches_any
+    alts = ["no:offline", "need an internet connection"]
+    assert matches_any("Free plan users need an internet connection.", alts)
+    assert matches_any("Offline mode isn't available on Free.", alts)
+    assert not matches_any("Yes, offline works on Free; you do not need Wi-Fi.", alts)

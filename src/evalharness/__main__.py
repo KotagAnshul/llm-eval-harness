@@ -7,6 +7,7 @@
     python -m evalharness query scorecard          # run a named SQL query
     python -m evalharness judge results/rag-v2-mock --backend mock   # optional LLM judge
     python -m evalharness report --update-readme README.md   # report + charts from SQL
+    python -m evalharness rescore                  # re-score saved answers after a scoring change
     python -m evalharness dashboard                # Streamlit dashboard on the same SQL
 
 Every run is also saved to the SQLite database <out>/evals.sqlite, i.e.
@@ -33,7 +34,7 @@ from .models import BACKENDS, get_backend
 from .remote import MissingAPIKey
 from .prompts import PROMPTS, get_prompt
 from .retrieval import BM25Retriever
-from .runner import MOCK_NOTICE, load_run, run_eval, save_run
+from .runner import MOCK_NOTICE, load_run, rescore_run, run_eval, save_run
 from .scoring import Scorer
 from . import store
 
@@ -173,6 +174,25 @@ def cmd_query(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rescore(args: argparse.Namespace) -> int:
+    """Re-score saved runs with the current scorer; no model calls."""
+    docs = load_kb()
+    cases = load_golden(kb_ids=set(docs))
+    scorer = Scorer(docs)
+    run_dirs = args.run_dirs or sorted(str(p.parent) for p in Path(args.out).glob("*/config.json"))
+    db_path = args.db or Path(args.out) / "evals.sqlite"
+    with store.opened(db_path) as db:
+        for run_dir in run_dirs:
+            before = load_run(run_dir)
+            after = rescore_run(before, cases, scorer)
+            save_run(after, Path(run_dir).parent)
+            store.replace_run(db, after)
+            b, a = before.summary, after.summary
+            print(f"{after.config.name}: accuracy {b['accuracy']:.1%} -> {a['accuracy']:.1%}, "
+                  f"hallucination {b['hallucination_rate']:.1%} -> {a['hallucination_rate']:.1%}")
+    return 0
+
+
 def cmd_judge(args: argparse.Namespace) -> int:
     from .judge import agreement_report, get_judge_backend, judge_run, save_judgements
     docs = load_kb()
@@ -283,6 +303,12 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--csv", action="store_true", help="print CSV instead of a Markdown table")
     q.add_argument("--db", default=str(store.DEFAULT_DB))
     q.set_defaults(func=cmd_query)
+
+    rs = sub.add_parser("rescore", help="re-score saved runs with the current scorer (no model calls)")
+    rs.add_argument("run_dirs", nargs="*", help="run folders (default: every run in --out)")
+    rs.add_argument("--out", default="results")
+    rs.add_argument("--db", help="SQLite results database (default: <out>/evals.sqlite)")
+    rs.set_defaults(func=cmd_rescore)
 
     jd = sub.add_parser("judge", help="grade saved runs with an LLM judge and compare it to the rules")
     jd.add_argument("run_dirs", nargs="*", help="run folders (default: every run in --out)")

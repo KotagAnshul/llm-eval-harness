@@ -235,7 +235,7 @@ def main(argv: list[str] | None = None) -> None:
             st.info(dd.MOCK_NOTICE if chosen == ["mock"] else
                     "Rows marked (mock) come from the offline mock backend, a deterministic "
                     "simulated model used to demonstrate the harness; they do not measure a "
-                    "real LLM. Untick it in the sidebar to see real-model runs only.")
+                    "real LLM. Other rows are named by the real model that produced them. Untick it in the sidebar to see real-model runs only.")
         if configs.empty:
             st.warning("Select at least one backend.")
             return

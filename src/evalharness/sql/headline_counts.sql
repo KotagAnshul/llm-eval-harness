@@ -6,6 +6,7 @@ SELECT
     r.agent,
     r.prompt,
     r.backend,
+    r.model,
     r.k,
     COUNT(*)                                          AS n_cases,
     SUM(1 - c.should_refuse)                          AS n_answerable,
@@ -19,4 +20,4 @@ SELECT
 FROM latest_runs r
 JOIN case_results c ON c.run_id = r.run_id
 GROUP BY r.run_id
-ORDER BY r.agent, r.prompt, r.backend;
+ORDER BY r.backend = 'mock', r.backend, r.agent, r.prompt;  -- real models first
